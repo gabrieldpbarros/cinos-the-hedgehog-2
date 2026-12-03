@@ -109,6 +109,7 @@ Os detalhes e os textos integrais das licenças estão em [`docs/model-credits.m
 - [Arquitetura da engine](docs/arquitetura-engine.md)
 - [Diretrizes do projeto](docs/guidelines.md)
 - [Sistema de anéis](docs/rings.md)
+- [Efeitos visuais](docs/efeitos-visuais.md)
 - [Inimigos e obstáculos](docs/obstacles.md)
 - [Áudio](docs/audio.md)
 - [Créditos das fontes](docs/font-credits.md)

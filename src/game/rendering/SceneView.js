@@ -4,6 +4,8 @@ import { getTerrainMaterials } from './terrain/GreenHillChunkModel.js';
 import { SceneLighting } from './SceneLighting.js';
 import { Backdrop } from './background/Backdrop.js';
 import { RingInstances } from './entities/RingInstances.js';
+import { SmokePuff } from './effects/SmokePuff.js';
+import { ScorePopup } from './effects/ScorePopup.js';
 
 export class SceneView {
   constructor(canvas) {
@@ -32,6 +34,7 @@ export class SceneView {
     // Céu, água, colinas e nuvens procedurais (low poly)
     this.backdrop = new Backdrop(this.scene, getTerrainMaterials());
     this.ringInstances = new RingInstances(this.scene);
+    this.effects = [];
     this.terrainY = 0;
 
     this.resize(window.innerWidth, window.innerHeight);
@@ -107,6 +110,26 @@ export class SceneView {
     entity.model.dispose?.();
   }
 
+  spawnEffect(effect) {
+    let item = null;
+    if (effect.type === 'smoke') {
+      item = new SmokePuff(effect.x, effect.y, effect.z);
+    } else if (effect.type === 'score') {
+      item = new ScorePopup(effect.x, effect.y, effect.z, effect.text);
+    }
+    if (!item) return;
+    this.effects.push(item);
+    this.scene.add(item.object);
+  }
+
+  updateEffects(dt) {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      if (!this.effects[i].update(dt)) continue;
+      this.effects[i].dispose();
+      this.effects.splice(i, 1);
+    }
+  }
+
   resize(w, h) {
     Object.values(this.cameras).forEach((cam) => {
       cam.aspect = w / h;
@@ -132,6 +155,7 @@ export class SceneView {
     this.lighting.followTerrain(x, terrainY);
     this.terrainY = terrainY;
     this.ringInstances.update();
+    this.updateEffects(dt);
     this.backdrop.advance(dt);
   }
 

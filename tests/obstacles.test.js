@@ -119,6 +119,10 @@ test('spinning into an enemy defeats it and bounces Sonic', () => {
   assert.equal(level.entities.includes(enemy), false);
   assert.ok(sonic.logic.speed.y > 0);
   assert.equal(level.ringBalance, 0);
+  assert.equal(result.effects.length, 2);
+  assert.equal(result.effects[0].type, 'smoke');
+  assert.equal(result.effects[1].type, 'score');
+  assert.equal(result.effects[1].text, '100');
 });
 
 test('touching an obstacle without rings loses; with rings scatters them and survives', () => {

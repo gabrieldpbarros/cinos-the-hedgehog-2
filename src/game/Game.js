@@ -37,10 +37,11 @@ export class Game {
   update(dt) {
     if (this.state !== 'playing') return;
     this.elapsedTime += dt;
-    const { chunks, removed, added = [], defeated = false } = this.level.update(dt);
+    const { chunks, removed, added = [], effects = [], defeated = false } = this.level.update(dt);
     this.scene.updateChunks(chunks);
     for (const entity of removed) this.scene.removeEntity(entity);
     for (const entity of added) this.scene.drawEntity(entity);
+    for (const effect of effects) this.scene.spawnEffect(effect);
     const finishHeight = this.level.terrain.getHeightAt(this.level.finishX);
     if (!this.finishLineDrawn && finishHeight !== null) {
       this.scene.drawFinishLine(this.level.finishX, finishHeight);
