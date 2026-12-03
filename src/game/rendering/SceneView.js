@@ -10,6 +10,9 @@ import { createFinishLine } from './FinishLine.js';
 import { getBridgeGeometry, getBridgeMaterial } from './terrain/BridgeChunkModel.js';
 import { createFishModel } from './entities/FishModel.js';
 
+// Camada usada só pelas cópias do aquecimento de shaders.
+const WARM_UP_LAYER = 31;
+
 export class SceneView {
   constructor(canvas) {
     this.canvas = canvas;
@@ -62,8 +65,12 @@ export class SceneView {
    * Compila de antemão os shaders de tudo o que só aparece no meio da corrida (fumaça,
    * popup de pontos, ponte, peixe e linha de chegada). Sem isso, a primeira ocorrência de
    * cada um compila o programa na hora e o jogo engasga, justamente ao derrotar o primeiro
-   * inimigo. Os objetos de aquecimento ficam ocultos na cena e nunca são descartados:
-   * descartar o material liberaria o programa compilado.
+   * inimigo.
+   *
+   * As cópias ficam numa camada própria, que as câmeras do jogo não enxergam. Assim o
+   * aquecimento roda em segundo plano, sem atrasar o início da corrida, e as cópias nunca
+   * aparecem. Elas também nunca são descartadas: descartar o material liberaria o
+   * programa compilado.
    */
   async warmUp() {
     const group = new THREE.Group();
@@ -85,21 +92,36 @@ export class SceneView {
       });
       group.add(object);
     }
+    group.traverse((object) => {
+      object.layers.set(WARM_UP_LAYER);
+      // Desenhadas sempre que a camada estiver ativa, mesmo fora do frustum.
+      object.frustumCulled = false;
+    });
     this.scene.add(group);
+    this.warmUpGroup = group;
+
     try {
       await this.renderer.compileAsync(this.scene, this.activeCamera);
-      // compileAsync não cobre o passe de sombra. Um quadro desenhado num alvo de 1×1
-      // pixel compila os shaders de profundidade e envia as geometrias à GPU sem que
-      // os objetos de aquecimento apareçam na tela.
-      const target = new THREE.WebGLRenderTarget(1, 1);
-      const previous = this.renderer.getRenderTarget();
-      this.renderer.setRenderTarget(target);
-      this.renderer.render(this.scene, this.activeCamera);
-      this.renderer.setRenderTarget(previous);
-      target.dispose();
+      this.renderWarmUpFrame();
+    } catch (error) {
+      console.warn('Falha no aquecimento de shaders:', error);
+    }
+  }
+
+  // compileAsync não cobre o passe de sombra nem envia as geometrias à GPU. Um quadro
+  // com a camada de aquecimento ativa, desenhado na própria tela com viewport de 1×1,
+  // resolve os dois e usa os mesmos programas da tela (um alvo fora da tela criaria
+  // variantes que nunca seriam usadas). O pixel é sobrescrito no quadro seguinte.
+  renderWarmUpFrame() {
+    const camera = this.activeCamera;
+    const viewport = this.renderer.getViewport(new THREE.Vector4());
+    camera.layers.enable(WARM_UP_LAYER);
+    this.renderer.setViewport(0, 0, 1, 1);
+    try {
+      this.renderer.render(this.scene, camera);
     } finally {
-      group.visible = false;
-      this.warmUpGroup = group;
+      this.renderer.setViewport(viewport);
+      camera.layers.disable(WARM_UP_LAYER);
     }
   }
 

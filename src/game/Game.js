@@ -23,7 +23,8 @@ export class Game {
     this.scene.drawChunks(this.level.terrain.chunks);
     for (const entity of this.level.entities) this.scene.drawEntity(entity);
     this.syncScene();
-    await this.scene.warmUp?.();
+    // Em segundo plano: a corrida começa sem esperar a compilação dos shaders.
+    this.scene.warmUp?.();
     this.state  = 'playing';
     this.audio?.startMusic();
   }

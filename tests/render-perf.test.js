@@ -54,7 +54,7 @@ test('a linha de chegada é uma única malha com postes e quadriculado', () => {
   assert.ok(Math.abs(box.min.x - 99.85) < 1e-6 && Math.abs(box.max.x - 100.15) < 1e-6);
 });
 
-test('o aquecimento compila os efeitos visíveis e depois os esconde', async () => {
+test('o aquecimento compila numa camada oculta e desenha o quadro de sombra em 1x1', async () => {
   const fakeContext = new Proxy({ measureText: () => ({ width: 10 }) }, {
     get: (target, key) => (key in target ? target[key] : () => {}),
     set: () => true,
@@ -68,43 +68,54 @@ test('o aquecimento compila os efeitos visíveis e depois os esconde', async () 
 
   try {
     const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
     let compiled = null;
-    const view = {
+    let rendered = null;
+    const view = Object.create(SceneView.prototype);
+    Object.assign(view, {
       scene,
-      activeCamera: new THREE.PerspectiveCamera(),
+      activeCamera: camera,
       renderer: {
+        viewport: new THREE.Vector4(0, 0, 800, 600),
         compileAsync: async (target) => {
-          const group = target.getObjectByName('shader-warm-up');
           const types = [];
-          group.traverseVisible((object) => {
+          target.getObjectByName('shader-warm-up').traverse((object) => {
             if (object.isSprite) types.push('sprite');
             else if (object.isMesh) types.push(object.material.type);
           });
-          compiled = { visible: group.visible, types };
+          compiled = types;
         },
-        target: null,
-        getRenderTarget() { return this.target; },
-        setRenderTarget(target) { this.target = target; },
-        render(target) {
-          rendered = {
-            offscreen: this.target !== null,
-            visible: target.getObjectByName('shader-warm-up').visible,
-          };
+        getViewport(target) { return target.copy(this.viewport); },
+        setViewport(x, y, w, h) {
+          if (x.isVector4) this.viewport.copy(x);
+          else this.viewport.set(x, y, w, h);
+        },
+        render(target, renderCamera) {
+          const group = target.getObjectByName('shader-warm-up');
+          let seen = true;
+          group.traverse((object) => {
+            if (object.isMesh || object.isSprite) seen &&= object.layers.test(renderCamera.layers);
+          });
+          rendered = { viewport: this.viewport.toArray(), seen };
         },
       },
-    };
-    let rendered = null;
+    });
 
-    await SceneView.prototype.warmUp.call(view);
+    await view.warmUp();
 
-    assert.equal(compiled.visible, true);
-    assert.ok(compiled.types.includes('sprite'), 'popup de pontos');
-    assert.ok(compiled.types.includes('MeshBasicMaterial'), 'fumaça');
-    assert.ok(compiled.types.includes('MeshStandardMaterial'), 'ponte e linha de chegada');
-    assert.deepEqual(rendered, { offscreen: true, visible: true }, 'passe de sombra fora da tela');
-    assert.equal(view.renderer.target, null, 'o alvo da tela é restaurado');
-    assert.equal(view.warmUpGroup.visible, false);
+    assert.ok(compiled.includes('sprite'), 'popup de pontos');
+    assert.ok(compiled.includes('MeshBasicMaterial'), 'fumaça');
+    assert.ok(compiled.includes('MeshStandardMaterial'), 'ponte e linha de chegada');
+    assert.deepEqual(rendered, { viewport: [0, 0, 1, 1], seen: true }, 'quadro de sombra em 1x1 com a camada ativa');
+    assert.deepEqual(view.renderer.viewport.toArray(), [0, 0, 800, 600], 'viewport restaurado');
+
+    // As cópias continuam na cena, mas nenhuma câmera do jogo as enxerga.
+    const gameCamera = new THREE.Layers();
     assert.equal(view.warmUpGroup.parent, scene);
+    assert.ok(camera.layers.test(gameCamera) && camera.layers.mask === gameCamera.mask, 'câmera volta ao normal');
+    view.warmUpGroup.traverse((object) => {
+      assert.equal(object.layers.test(gameCamera), false);
+    });
   } finally {
     globalThis.document = previousDocument;
     console.warn = previousWarn;
