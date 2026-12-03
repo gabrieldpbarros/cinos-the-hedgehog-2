@@ -68,7 +68,8 @@ function renderControls() {
 
 function renderPause(distance) {
   const muted = game.audio?.muted ?? false;
-  const volume = Math.round((game.audio?.volume ?? 0.7) * 100);
+  const musicVolume = Math.round((game.audio?.musicVolume ?? 0.7) * 100);
+  const sfxVolume = Math.round((game.audio?.sfxVolume ?? 0.7) * 100);
   return `
     <section class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
       <p class="eyebrow">Pausa · ${distance} m · ${formatTime(game.getElapsedTime())}</p>
@@ -81,10 +82,18 @@ function renderPause(distance) {
       </div>
       <div class="control-grid">${renderControls()}</div>
 
-      <div class="volume-control">
-        <label for="master-volume">Volume</label>
-        <input id="master-volume" type="range" min="0" max="100" step="1" value="${volume}" aria-valuetext="${volume}%">
-        <output for="master-volume" data-volume-output>${volume}%</output>
+      <div class="mixer" aria-label="Mixer">
+        <div class="mixer-heading">Mixer</div>
+        <div class="volume-control">
+          <label for="music-volume">Música</label>
+          <input id="music-volume" type="range" min="0" max="100" step="1" value="${musicVolume}" aria-valuetext="${musicVolume}%" data-volume="music">
+          <output for="music-volume" data-volume-output="music">${musicVolume}%</output>
+        </div>
+        <div class="volume-control">
+          <label for="sfx-volume">Efeitos sonoros</label>
+          <input id="sfx-volume" type="range" min="0" max="100" step="1" value="${sfxVolume}" aria-valuetext="${sfxVolume}%" data-volume="sfx">
+          <output for="sfx-volume" data-volume-output="sfx">${sfxVolume}%</output>
+        </div>
       </div>
 
       <div class="panel-actions">
@@ -258,10 +267,13 @@ overlay.addEventListener('click', (event) => {
 });
 
 overlay.addEventListener('input', (event) => {
-  if (event.target.id !== 'master-volume') return;
+  if (!(event.target instanceof HTMLInputElement)) return;
+  const kind = event.target.dataset.volume;
+  if (kind !== 'music' && kind !== 'sfx') return;
   const value = Number(event.target.value);
-  game.audio?.setVolume(value / 100);
-  const output = overlay.querySelector('[data-volume-output]');
+  if (kind === 'music') game.audio?.setMusicVolume(value / 100);
+  else game.audio?.setSfxVolume(value / 100);
+  const output = overlay.querySelector(`[data-volume-output="${kind}"]`);
   if (output) output.textContent = `${value}%`;
   event.target.setAttribute('aria-valuetext', `${value}%`);
 });

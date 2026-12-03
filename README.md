@@ -26,7 +26,7 @@ O projeto é um jogo 3D de corrida com câmera em perspectiva, terreno procedura
 - Pausa com lista de controles, botões para continuar/reiniciar e mute de som.
 - Reinício por teclado ou botão após vitória, derrota ou pausa.
 - HUD com distância, velocidade, anéis e cronômetro da fase.
-- Efeitos e trilha chiptune originais sintetizados via Web Audio, sem samples de terceiros.
+- Efeitos e trilha baseados em arquivos de audio; todo som exige um arquivo valido.
 - Terreno com oito chunks ativos; o jogador pode voltar alguns trechos sem o mapa sumir.
 - Hazards gerados longe da segunda câmera para não aparecerem “nascendo” na tela.
 
@@ -100,7 +100,7 @@ docs/                         arquitetura, relatórios, guias e créditos
 - Modelo do BuzzBomber: [slider](https://sketchfab.com/sliderm).
 - Modelo do anel: [A Burnt Piece Of Chicken](https://sketchfab.com/That_guy_in_your_walls), sob CC BY 4.0.
 - Fontes **Bungee** e **Chakra Petch**: SIL Open Font License 1.1.
-- Áudio: efeitos e trilha originais sintetizados no projeto; nenhuma gravação de Sonic é redistribuída.
+- Áudio: efeitos e trilha baseados em arquivos; sem sintetizador nem fallback chiptune.
 
 Os detalhes e os textos integrais das licenças estão em [`docs/model-credits.md`](docs/model-credits.md) e [`docs/font-credits.md`](docs/font-credits.md). A implementação de áudio está em [`docs/audio.md`](docs/audio.md).
 

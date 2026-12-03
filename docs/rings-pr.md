@@ -9,7 +9,7 @@ O contato com BuzzBomber agora consome o saldo de anéis e aplica impulso com in
 ## Resumo
 
 - Integra o GLTF fornecido e creditado, com instâncias por chunk, grupos antes do inimigo e grupos para salto.
-- Usa AABB independente do visual e colisão contínua, brilho em quatro etapas e som sintetizado com alternância estéreo.
+- Usa AABB independente do visual e colisão contínua, brilho em quatro etapas e som baseado em arquivo
 - Limita o saldo a 999 e os espalhados ativos a 32; preserva o total de coletas no resultado, incluindo recoletas.
 - Mantém pausa, controles, câmeras, terreno, chegada e reinício. Sem novas dependências.
 - Documenta escala, conversões de física e adaptação angular em [docs/rings.md](https://github.com/gabrieldpbarros/cinos-the-hedgehog-2/blob/feat/Aneis/docs/rings.md).
