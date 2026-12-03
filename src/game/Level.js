@@ -356,9 +356,17 @@ export class Level {
         // Pular/girar sobre o inimigo o derrota e dá um pequeno impulso.
         this.sonic.logic.bounce(Math.abs(this.sonic.logic.jumpSpeed) * 0.65);
         this.audio?.play('stomp');
-        this.score.defeatEnemy();
+        const gained = this.score.defeatEnemy();
+        const position = enemy.logic.getPosition();
         this.removeHazard(enemy);
-        return { added: [], removed: [enemy] };
+        return {
+          added: [],
+          removed: [enemy],
+          effects: [
+            { type: 'smoke', x: position.x, y: position.y, z: position.z },
+            { type: 'score', x: position.x, y: position.y + 0.9, z: position.z, text: String(gained) },
+          ],
+        };
       }
       return this.damageOrLose(enemy);
     }
@@ -429,6 +437,7 @@ export class Level {
       removed: [...removed, ...impact.removed],
       added,
       defeated: impact.defeated ?? false,
+      effects: impact.effects ?? [],
     };
   }
 
