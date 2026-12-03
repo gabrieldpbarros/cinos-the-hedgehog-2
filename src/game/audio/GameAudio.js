@@ -1,6 +1,10 @@
 const STORAGE_KEY = 'cinos.muted';
 const VOLUME_KEY = 'cinos.volume';
+const MUSIC_VOLUME_KEY = 'cinos.musicVolume';
+const SFX_VOLUME_KEY = 'cinos.sfxVolume';
 const DEFAULT_VOLUME = 0.7;
+const MUSIC_BUS_BASE = 0.16;
+const SFX_BUS_BASE = 0.55;
 const MUSIC_BPM = 138;
 
 // Trilha original de 32 passos, sem samples ou gravações de terceiros.
@@ -18,6 +22,8 @@ export class GameAudio {
   constructor() {
     this.muted = this.readMuted();
     this.volume = this.readVolume();
+    this.musicVolume = this.readStoredVolume(MUSIC_VOLUME_KEY, DEFAULT_VOLUME);
+    this.sfxVolume = this.readStoredVolume(SFX_VOLUME_KEY, DEFAULT_VOLUME);
     this.context = null;
     this.master = null;
     this.sfxBus = null;
@@ -52,24 +58,36 @@ export class GameAudio {
   }
 
   readVolume() {
+    return this.readStoredVolume(VOLUME_KEY, DEFAULT_VOLUME);
+  }
+
+  readStoredVolume(key, fallback) {
     try {
-      if (typeof localStorage === 'undefined') return DEFAULT_VOLUME;
-      const raw = localStorage.getItem(VOLUME_KEY);
-      if (raw === null) return DEFAULT_VOLUME;
+      if (typeof localStorage === 'undefined') return fallback;
+      const raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
       const value = Number(raw);
-      if (!Number.isFinite(value)) return DEFAULT_VOLUME;
+      if (!Number.isFinite(value)) return fallback;
       return Math.min(1, Math.max(0, value));
     } catch {
-      return DEFAULT_VOLUME;
+      return fallback;
     }
   }
 
   writeVolume() {
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(VOLUME_KEY, String(this.volume));
+        this.writeStoredVolume(VOLUME_KEY, this.volume);
       }
     } catch { /* localStorage pode estar indisponível. */ }
+  }
+
+  writeStoredVolume(key, value) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, String(value));
+      }
+    } catch { /* localStorage pode estar indisponǃvel. */ }
   }
 
   setVolume(volume) {
@@ -85,6 +103,38 @@ export class GameAudio {
     return this.volume;
   }
 
+  setMusicVolume(volume) {
+    this.musicVolume = this.clampVolume(volume);
+    this.writeStoredVolume(MUSIC_VOLUME_KEY, this.musicVolume);
+    this.applyMusicVolume();
+    return this.musicVolume;
+  }
+
+  setSfxVolume(volume) {
+    this.sfxVolume = this.clampVolume(volume);
+    this.writeStoredVolume(SFX_VOLUME_KEY, this.sfxVolume);
+    this.applySfxVolume();
+    return this.sfxVolume;
+  }
+
+  clampVolume(volume) {
+    return Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : DEFAULT_VOLUME;
+  }
+
+  applyMusicVolume() {
+    if (!this.musicBus || !this.context) return;
+    const now = this.context.currentTime;
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setTargetAtTime(this.musicVolume * MUSIC_BUS_BASE, now, 0.01);
+  }
+
+  applySfxVolume() {
+    if (!this.sfxBus || !this.context) return;
+    const now = this.context.currentTime;
+    this.sfxBus.gain.cancelScheduledValues(now);
+    this.sfxBus.gain.setTargetAtTime(this.sfxVolume * SFX_BUS_BASE, now, 0.01);
+  }
+
   removeUnlockListeners() {
     if (typeof window === 'undefined' || !this.unlockHandler) return;
     window.removeEventListener('keydown', this.unlockHandler);
@@ -98,8 +148,8 @@ export class GameAudio {
     this.sfxBus = this.context.createGain();
     this.musicBus = this.context.createGain();
     this.master.gain.value = this.muted ? 0 : this.volume;
-    this.sfxBus.gain.value = 0.55;
-    this.musicBus.gain.value = 0.16;
+    this.sfxBus.gain.value = this.sfxVolume * SFX_BUS_BASE;
+    this.musicBus.gain.value = this.musicVolume * MUSIC_BUS_BASE;
     this.sfxBus.connect(this.master);
     this.musicBus.connect(this.master);
     this.master.connect(this.context.destination);

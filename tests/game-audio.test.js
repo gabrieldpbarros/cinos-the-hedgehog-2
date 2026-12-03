@@ -18,6 +18,15 @@ test('audio mute toggles and persists without an AudioContext', () => {
     assert.equal(values.get('cinos.muted'), '0');
     assert.equal(new GameAudio().muted, false);
 
+    assert.equal(audio.musicVolume, 0.7);
+    assert.equal(audio.sfxVolume, 0.7);
+    assert.equal(audio.setMusicVolume(0.3), 0.3);
+    assert.equal(values.get('cinos.musicVolume'), '0.3');
+    assert.equal(audio.setSfxVolume(0.5), 0.5);
+    assert.equal(values.get('cinos.sfxVolume'), '0.5');
+    assert.equal(audio.setMusicVolume(2), 1);
+    assert.equal(audio.setSfxVolume(-1), 0);
+
     audio.startMusic();
     assert.equal(audio.musicEnabled, true);
     audio.stopMusic();

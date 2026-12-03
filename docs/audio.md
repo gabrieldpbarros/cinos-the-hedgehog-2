@@ -47,12 +47,13 @@ https://archive.org/details/sonic-mana-original-soundtrack/1.06+Green+Hill+Zone+
 
 ## Volume e mute
 
-- O slider **Volume** e o botão **Som ligado / Som desligado** ficam no menu de pausa.
-- A tecla `M` também alterna o mute enquanto o jogo está pausado.
-- O volume geral é persistido em `localStorage` na chave `cinos.volume` (0 a 1); o mute usa `cinos.muted`.
-- O mute e o volume usam o ganho mestre, então afetam música e efeitos sem interromper a reprodução.
-- `Esc` abre e fecha a pausa. Enquanto o slider está focado, as setas ajustam o volume e não movem o Sonic.
+- O menu de pausa tem um mixer com sliders separados para **Música** e **Efeitos sonoros**, e o botão **Som ligado / Som desligado**.
+- A tecla M também alterna o mute enquanto o jogo está pausado.
+- O volume da música é persistido em cinos.musicVolume, o volume dos efeitos em cinos.sfxVolume, e o volume mestre legado em cinos.volume; o mute usa cinos.muted. Os valores vão de 0 a 1.
+- O mute usa o ganho mestre; os sliders ajustam musicBus e sfxBus separadamente, sem interromper a reprodução.
+- Esc abre e fecha a pausa. Enquanto um slider está focado, as setas ajustam o volume e não movem o Sonic.
 
 ## Testes
 
 `tests/game-audio.test.js` verifica mute e persistência sem um `AudioContext` real. `tests/audio-manager.test.js` cobre volume, mute, fallback sintetizado e ciclo básico de música sem depender de arquivos MP3.
+
