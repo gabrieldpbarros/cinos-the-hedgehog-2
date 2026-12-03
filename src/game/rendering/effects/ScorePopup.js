@@ -6,15 +6,17 @@ const CANVAS_HEIGHT = 96;
 export class ScorePopup {
   constructor(x, y, z, text) {
     this.age = 0;
+    const pixelRatio = Math.min(globalThis.devicePixelRatio ?? 1, 2);
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     const font = '700 64px Bungee, monospace';
     context.font = font;
     const width = Math.ceil(context.measureText(text).width) + 32;
-    canvas.width = width;
-    canvas.height = CANVAS_HEIGHT;
+    canvas.width = Math.ceil(width * pixelRatio);
+    canvas.height = Math.ceil(CANVAS_HEIGHT * pixelRatio);
 
     context.font = font;
+    context.scale(pixelRatio, pixelRatio);
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.lineWidth = 10;
