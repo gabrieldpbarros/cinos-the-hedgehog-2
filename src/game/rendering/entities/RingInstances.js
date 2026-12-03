@@ -2,8 +2,13 @@ import * as THREE from 'three';
 
 const DEFAULT_CAPACITY = 256;
 
+// Janela de segurança quando não há câmera disponível. Com câmera, o corte usa
+// o frustum real e mantém também os anéis dentro do alcance da sombra.
+export const RING_CULL_RANGE = 48;
+const RING_SHADOW_RANGE = 20;
+
 /**
- * Desenha todos os anéis com uma única InstancedMesh. Cada anel mantém seu próprio
+ * Desenha os anéis visíveis com uma única InstancedMesh. Cada anel mantém seu próprio
  * modelo lógico (rotação, coleta e faíscas), mas a malha visível é compartilhada.
  */
 export class RingInstances {
@@ -12,7 +17,9 @@ export class RingInstances {
     this.capacity = capacity;
     this.mesh = null;
     this.entries = [];
-    this.zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.frustum = new THREE.Frustum();
+    this.projection = new THREE.Matrix4();
+    this.sphere = new THREE.Sphere(new THREE.Vector3(), 1.5);
   }
 
   add(entity) {
@@ -34,8 +41,8 @@ export class RingInstances {
       this.mesh = new THREE.InstancedMesh(template.geometry, template.material, this.capacity);
       this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.mesh.frustumCulled = false;
-      // A malha instanciada entra no shadow map como um único objeto; os 72 anéis
-      // continuam projetando sombra sem voltar a custar 72 draw calls.
+      // A malha instanciada entra no shadow map como um único objeto; os anéis
+      // visíveis continuam projetando sombra sem voltar a custar 72 draw calls.
       this.mesh.castShadow = true;
       this.mesh.receiveShadow = true;
       this.mesh.name = 'instanced-rings';
@@ -58,19 +65,34 @@ export class RingInstances {
     return true;
   }
 
-  update() {
+  update(camera = null, playerX = null, range = RING_CULL_RANGE) {
     if (!this.mesh) return;
-    const count = Math.min(this.entries.length, this.capacity);
-    for (let i = 0; i < count; i++) {
-      const { entity, template } = this.entries[i];
-      if (entity.logic.active === false) {
-        this.mesh.setMatrixAt(i, this.zero);
-        continue;
-      }
-      template.updateWorldMatrix(true, false);
-      this.mesh.setMatrixAt(i, template.matrixWorld);
+    if (camera) {
+      camera.updateMatrixWorld();
+      this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.projection);
     }
-    this.mesh.count = count;
+    const total = Math.min(this.entries.length, this.capacity);
+    let visible = 0;
+    for (let i = 0; i < total; i++) {
+      const { entity, template } = this.entries[i];
+      if (entity.logic.active === false) continue;
+      // Anéis fora do frustum continuam na cena lógica, mas não entram no lote
+      // instanciado. A janela de sombra evita perder sombras na borda da tela.
+      if (camera) {
+        const position = entity.logic.getPosition();
+        this.sphere.center.set(position.x, position.y, position.z);
+        const inView = this.frustum.intersectsSphere(this.sphere);
+        const inShadow = playerX !== null &&
+          Math.abs(position.x - playerX) <= RING_SHADOW_RANGE;
+        if (!inView && !inShadow) continue;
+      } else if (playerX !== null &&
+          Math.abs(entity.logic.getPosition().x - playerX) > range) continue;
+      template.updateWorldMatrix(true, false);
+      this.mesh.setMatrixAt(visible, template.matrixWorld);
+      visible++;
+    }
+    this.mesh.count = visible;
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 

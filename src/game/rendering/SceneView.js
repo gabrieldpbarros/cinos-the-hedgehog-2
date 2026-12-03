@@ -152,7 +152,7 @@ export class SceneView {
     this.cameras.oneQuarter.lookAt(x, terrainY + 1, 0);
 
     this.lighting.followTerrain(x, terrainY);
-    this.ringInstances.update();
+    this.ringInstances.update(this.activeCamera, x);
     this.updateEffects(dt);
     this.backdrop.advance(dt);
   }
