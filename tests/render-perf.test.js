@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Chunk, chunkStrategies } from '../src/game/logic/terrain/Chunk.js';
 import { BridgeChunkModel, getBridgeGeometry } from '../src/game/rendering/terrain/BridgeChunkModel.js';
 import { createFinishLine } from '../src/game/rendering/FinishLine.js';
-import { SceneView } from '../src/game/rendering/SceneView.js';
+import { RENDERER_OPTIONS, SceneView } from '../src/game/rendering/SceneView.js';
 
 test('pontes compartilham a mesma geometria e só mudam de posição', () => {
   const low = new BridgeChunkModel(new Chunk(0, chunkStrategies.bridge, 0));
@@ -120,4 +120,9 @@ test('o aquecimento compila numa camada oculta e desenha o quadro de sombra em 1
     globalThis.document = previousDocument;
     console.warn = previousWarn;
   }
+});
+
+test('o renderer pede a GPU dedicada sem mudar o antialiasing', () => {
+  assert.equal(RENDERER_OPTIONS.powerPreference, 'high-performance');
+  assert.equal(RENDERER_OPTIONS.antialias, true);
 });

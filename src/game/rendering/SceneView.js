@@ -10,6 +10,14 @@ import { createFinishLine } from './FinishLine.js';
 import { getBridgeGeometry, getBridgeMaterial } from './terrain/BridgeChunkModel.js';
 import { createFishModel } from './entities/FishModel.js';
 
+// Em notebooks com duas GPUs, o navegador costuma criar o contexto WebGL na integrada.
+// "high-performance" pede a dedicada; é só um pedido (o navegador e o sistema decidem),
+// e não muda nada na imagem.
+export const RENDERER_OPTIONS = Object.freeze({
+  antialias: true,
+  powerPreference: 'high-performance',
+});
+
 // Camada usada só pelas cópias do aquecimento de shaders.
 const WARM_UP_LAYER = 31;
 
@@ -28,7 +36,7 @@ export class SceneView {
 
     this.activeCamera = this.cameras.side;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, ...RENDERER_OPTIONS });
     // Em telas Retina, 2x multiplica a área de pixels por quatro. 1,5x preserva a
     // nitidez sem dobrar o custo de preenchimento da cena.
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
