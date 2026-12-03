@@ -74,6 +74,8 @@ export class RingInstances {
     }
     const total = Math.min(this.entries.length, this.capacity);
     let visible = 0;
+    // Uma atualização para toda a cena em vez de uma por anel.
+    this.scene.updateMatrixWorld();
     for (let i = 0; i < total; i++) {
       const { entity, template } = this.entries[i];
       if (entity.logic.active === false) continue;
@@ -88,7 +90,6 @@ export class RingInstances {
         if (!inView && !inShadow) continue;
       } else if (playerX !== null &&
           Math.abs(entity.logic.getPosition().x - playerX) > range) continue;
-      template.updateWorldMatrix(true, false);
       this.mesh.setMatrixAt(visible, template.matrixWorld);
       visible++;
     }
