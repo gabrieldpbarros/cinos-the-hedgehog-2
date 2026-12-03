@@ -41,7 +41,7 @@ test('ridge layers repeat without a seam and keep tiles around the camera', () =
   const xs = layer.tiles.map((tile) => tile.position.x);
   assert.ok(Math.min(...xs) <= 1000 - layer.width / 2, 'covers behind the camera');
   assert.ok(Math.max(...xs) >= 1000 + layer.width * 2, 'covers far ahead for the oblique camera');
-  assert.ok(Math.abs(layer.group.position.y - (-14 + 10 * 0.95)) < 1e-9);
+  assert.equal(layer.group.position.y, -14);
   assert.equal(layer.group.position.z, -120);
 });
 
@@ -105,7 +105,7 @@ test('mesa layers stay inside their tile so copies never overlap', () => {
   layer.follow(cameraAt(1000), 20);
   const xs = layer.tiles.map((tile) => tile.position.x);
   assert.ok(Math.min(...xs) <= 1000 - layer.width / 2 && Math.max(...xs) >= 1000 + layer.width * 2);
-  assert.equal(layer.group.position.y, 20, 'mesas move with the water so foam stays on the waterline');
+  assert.equal(layer.group.position.y, 0, 'mesas ficam no nível do mar, sem seguir o terreno');
 
   // The tile is merged by material: mesas, trees and foam rings no longer cost one
   // draw call each. The foam still lies flat at the water level.
@@ -126,7 +126,7 @@ test('water animates, steps with the camera in whole cells and has foam along th
   assert.equal(water.uniforms.time.value, 0.75);
   water.follow(cameraAt(100.4), 3);
   assert.equal(water.mesh.position.x % WaterPlane.CELL, 0, 'vertices do not swim under the waves');
-  assert.equal(water.mesh.position.y, -9);
+  assert.equal(water.mesh.position.y, -12);
   const foamZ = water.mesh.children.map((foam) => foam.position.z).sort((a, b) => a - b);
   assert.deepEqual(foamZ, [-5.45, 5.45]);
 

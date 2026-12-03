@@ -35,7 +35,6 @@ export class SceneView {
     this.backdrop = new Backdrop(this.scene, getTerrainMaterials());
     this.ringInstances = new RingInstances(this.scene);
     this.effects = [];
-    this.terrainY = 0;
 
     this.resize(window.innerWidth, window.innerHeight);
   }
@@ -153,14 +152,13 @@ export class SceneView {
     this.cameras.oneQuarter.lookAt(x, terrainY + 1, 0);
 
     this.lighting.followTerrain(x, terrainY);
-    this.terrainY = terrainY;
     this.ringInstances.update();
     this.updateEffects(dt);
     this.backdrop.advance(dt);
   }
 
   render() {
-    this.backdrop.follow(this.activeCamera, this.terrainY);
+    this.backdrop.follow(this.activeCamera);
     this.renderer.render(this.scene, this.activeCamera);
   }
 }

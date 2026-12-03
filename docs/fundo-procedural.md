@@ -23,12 +23,12 @@ Este documento explica como o cenário atrás da pista é construído: céu, nuv
 | Platôs próximos | `MesaLayer` | −24 a −62 | Platôs menores, logo atrás da pista. |
 | Água | `WaterPlane` | +120 a −640 | Superfície animada, também na frente e sob a pista. |
 
-`Backdrop` monta tudo isso. A cada quadro, `SceneView.sync()` chama `backdrop.advance(dt)` (tempo da água e deriva das nuvens) e `SceneView.render()` chama `backdrop.follow(câmeraAtiva, alturaDoTerreno)` antes de desenhar. Assim o fundo acompanha qualquer uma das duas câmeras.
+`Backdrop` monta tudo isso. A cada quadro, `SceneView.sync()` chama `backdrop.advance(dt)` (tempo da água e deriva das nuvens) e `SceneView.render()` chama `backdrop.follow(câmeraAtiva)` antes de desenhar. O fundo acompanha a câmera em X, mas fica preso ao nível do mar em Y.
 
 ### Acompanhando a câmera
 
 - **X:** `follow()` calcula em qual trecho a câmera está (`Math.floor(x / width)`) e reposiciona as cópias. Como o trecho termina exatamente como começa, a troca é invisível.
-- **Y:** as camadas sobem e descem com a altura do terreno sob o Sonic, para o fundo não sumir em rampas longas. Montanhas e colinas usam fator 0,96–0,98 (um leve paralaxe vertical); água e platôs usam fator 1, para a espuma ficar sempre na linha d'água.
+- **Y:** as camadas ficam presas ao nível do mar. A câmera é que sobe e desce com o terreno, então rampas parecem rampas de verdade em vez de mover o cenário inteiro.
 - **Céu:** a esfera é recentrada na câmera a cada quadro, então nunca se chega perto da "parede" do céu.
 
 ## Céu (`SkyDome`)
@@ -69,7 +69,7 @@ Cada coluna tem três pontos: base (frente, y = 0), meio (deslocado em X e Z por
 - **Espuma:** um `RingGeometry` com o mesmo número de lados do platô, na altura da água. O raio é o do cone naquela altura: `raio · (1,15 + (0,92 − 1,15) · fração)`.
 - **Sem emenda:** nenhum platô cruza a borda do trecho (`x ± 1,15 × raio` fica dentro de `[0, width]`), então as cópias nunca se sobrepõem.
 
-Os platôs usam `MeshStandardMaterial` da pista, iluminados pelas mesmas luzes. A névoa da cena (`THREE.Fog`, cor do horizonte, de 110 a 430 u) desbota os distantes e também o fim da pista na câmera oblíqua. Céu, nuvens, montanhas e água têm `fog: false`, porque já trazem seu próprio desbotamento.
+Os platôs usam `MeshStandardMaterial` da pista, iluminados pelas mesmas luzes. A névoa da cena (`THREE.Fog`, cor do horizonte, de 80 a 320 u) desbota os distantes e também o fim da pista na câmera oblíqua. Céu, nuvens, montanhas e água têm `fog: false`, porque já trazem seu próprio desbotamento.
 
 ## Água (`WaterPlane`)
 
