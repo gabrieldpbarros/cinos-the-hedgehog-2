@@ -39,7 +39,7 @@ const ANCHOR_INSET = 5;
 const BRACE_RADIUS = 0.09;
 
 let bridgeMaterial;
-function getBridgeMaterial() {
+export function getBridgeMaterial() {
   bridgeMaterial ??= new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.85,

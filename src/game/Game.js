@@ -23,6 +23,7 @@ export class Game {
     this.scene.drawChunks(this.level.terrain.chunks);
     for (const entity of this.level.entities) this.scene.drawEntity(entity);
     this.syncScene();
+    await this.scene.warmUp?.();
     this.state  = 'playing';
     this.audio?.startMusic();
   }

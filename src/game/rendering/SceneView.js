@@ -7,6 +7,8 @@ import { RingInstances } from './entities/RingInstances.js';
 import { SmokePuff } from './effects/SmokePuff.js';
 import { ScorePopup } from './effects/ScorePopup.js';
 import { createFinishLine } from './FinishLine.js';
+import { getBridgeGeometry, getBridgeMaterial } from './terrain/BridgeChunkModel.js';
+import { createFishModel } from './entities/FishModel.js';
 
 export class SceneView {
   constructor(canvas) {
@@ -54,6 +56,51 @@ export class SceneView {
   drawFinishLine(x, groundY) {
     this.finishLine = createFinishLine(x, groundY);
     this.scene.add(this.finishLine);
+  }
+
+  /**
+   * Compila de antemão os shaders de tudo o que só aparece no meio da corrida (fumaça,
+   * popup de pontos, ponte, peixe e linha de chegada). Sem isso, a primeira ocorrência de
+   * cada um compila o programa na hora e o jogo engasga, justamente ao derrotar o primeiro
+   * inimigo. Os objetos de aquecimento ficam ocultos na cena e nunca são descartados:
+   * descartar o material liberaria o programa compilado.
+   */
+  async warmUp() {
+    const group = new THREE.Group();
+    group.name = 'shader-warm-up';
+    group.add(new SmokePuff(0, 0, 0).object);
+    group.add(new ScorePopup(0, 0, 0, '0').object);
+    group.add(createFinishLine(0, 0));
+    // receiveShadow entra na chave do programa: as cópias precisam das mesmas flags
+    // que a ponte e o peixe recebem na cena real.
+    const shadowed = [new THREE.Mesh(getBridgeGeometry(), getBridgeMaterial())];
+    try {
+      shadowed.push((await createFishModel()).getObject3D());
+    } catch (error) {
+      console.warn('Peixe fora do aquecimento de shaders:', error);
+    }
+    for (const object of shadowed) {
+      object.traverse((child) => {
+        if (child.isMesh) child.castShadow = child.receiveShadow = true;
+      });
+      group.add(object);
+    }
+    this.scene.add(group);
+    try {
+      await this.renderer.compileAsync(this.scene, this.activeCamera);
+      // compileAsync não cobre o passe de sombra. Um quadro desenhado num alvo de 1×1
+      // pixel compila os shaders de profundidade e envia as geometrias à GPU sem que
+      // os objetos de aquecimento apareçam na tela.
+      const target = new THREE.WebGLRenderTarget(1, 1);
+      const previous = this.renderer.getRenderTarget();
+      this.renderer.setRenderTarget(target);
+      this.renderer.render(this.scene, this.activeCamera);
+      this.renderer.setRenderTarget(previous);
+      target.dispose();
+    } finally {
+      group.visible = false;
+      this.warmUpGroup = group;
+    }
   }
 
   drawEntity(entity) {
