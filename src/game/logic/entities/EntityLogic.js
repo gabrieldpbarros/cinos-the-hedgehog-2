@@ -154,29 +154,91 @@ export class EntityLogic {
   }
 }
 
+/**
+ * Interseção segmento-caixa sem alocar arrays temporários.
+ * Roda para anéis, inimigos e obstáculos; remover esses objetos reduz GC sem
+ * mudar a matemática da colisão nem a imagem.
+ */
 function segmentHitsBox(from, to, own, otherEntity) {
   const other = otherEntity.hitboxDim;
   const otherPos = otherEntity.position;
-  const slabs = [
-    [from.x, to.x - from.x, otherPos.x, (own.length + other.length) / 2],
-    [from.y, to.y - from.y, otherPos.y, (own.heigth + other.heigth) / 2],
-    [from.z, to.z - from.z, otherPos.z, (own.depth + other.depth) / 2],
-  ];
   let tMin = 0;
   let tMax = 1;
-  for (const [origin, delta, center, reach] of slabs) {
-    const min = center - reach;
-    const max = center + reach;
-    if (Math.abs(delta) < 1e-9) {
-      if (origin < min || origin > max) return false;
-      continue;
+  let origin;
+  let delta;
+  let center;
+  let reach;
+  let min;
+  let max;
+  let enter;
+  let exit;
+  let swap;
+
+  // Eixo X.
+  origin = from.x;
+  delta = to.x - from.x;
+  center = otherPos.x;
+  reach = (own.length + other.length) / 2;
+  min = center - reach;
+  max = center + reach;
+  if (Math.abs(delta) < 1e-9) {
+    if (origin < min || origin > max) return false;
+  } else {
+    enter = (min - origin) / delta;
+    exit = (max - origin) / delta;
+    if (enter > exit) {
+      swap = enter;
+      enter = exit;
+      exit = swap;
     }
-    let enter = (min - origin) / delta;
-    let exit = (max - origin) / delta;
-    if (enter > exit) [enter, exit] = [exit, enter];
     tMin = Math.max(tMin, enter);
     tMax = Math.min(tMax, exit);
     if (tMin > tMax) return false;
   }
+
+  // Eixo Y.
+  origin = from.y;
+  delta = to.y - from.y;
+  center = otherPos.y;
+  reach = (own.heigth + other.heigth) / 2;
+  min = center - reach;
+  max = center + reach;
+  if (Math.abs(delta) < 1e-9) {
+    if (origin < min || origin > max) return false;
+  } else {
+    enter = (min - origin) / delta;
+    exit = (max - origin) / delta;
+    if (enter > exit) {
+      swap = enter;
+      enter = exit;
+      exit = swap;
+    }
+    tMin = Math.max(tMin, enter);
+    tMax = Math.min(tMax, exit);
+    if (tMin > tMax) return false;
+  }
+
+  // Eixo Z.
+  origin = from.z;
+  delta = to.z - from.z;
+  center = otherPos.z;
+  reach = (own.depth + other.depth) / 2;
+  min = center - reach;
+  max = center + reach;
+  if (Math.abs(delta) < 1e-9) {
+    if (origin < min || origin > max) return false;
+  } else {
+    enter = (min - origin) / delta;
+    exit = (max - origin) / delta;
+    if (enter > exit) {
+      swap = enter;
+      enter = exit;
+      exit = swap;
+    }
+    tMin = Math.max(tMin, enter);
+    tMax = Math.min(tMax, exit);
+    if (tMin > tMax) return false;
+  }
+
   return true;
 }
