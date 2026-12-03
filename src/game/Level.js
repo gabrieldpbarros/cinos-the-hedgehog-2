@@ -354,7 +354,7 @@ export class Level {
       if (!this.sonic.logic.checkCollision(enemy.logic)) continue;
       if (this.sonic.logic.isSpinning()) {
         // Pular/girar sobre o inimigo o derrota e dá um pequeno impulso.
-        this.sonic.logic.speed.y = Math.abs(this.sonic.logic.jumpSpeed) * 0.65;
+        this.sonic.logic.bounce(Math.abs(this.sonic.logic.jumpSpeed) * 0.65);
         this.audio?.play('stomp');
         this.score.defeatEnemy();
         this.removeHazard(enemy);
