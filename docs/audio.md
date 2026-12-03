@@ -37,9 +37,13 @@ O carregamento começa após o primeiro gesto do jogador. Um arquivo ausente ou 
 - troca de câmera;
 - clique nos botões do menu.
 
+Os efeitos sonoros podem ser encontrados em:
+https://sounds.spriters-resource.com/pc_computer/sonicmania/asset/405943/
+
 ## Música
 
-A trilha é um loop chiptune original de 32 passos a 138 BPM, com linha de baixo e melodia. Ela começa quando a partida inicia, continua durante a pausa e para na vitória ou derrota, quando toca o jingle correspondente.
+A música da primeira fase do jogo é a original da fase Green Hill Act 2 do Sonic, a música pode ser encontrada:
+https://archive.org/details/sonic-mana-original-soundtrack/1.06+Green+Hill+Zone+Act+1.flac
 
 ## Volume e mute
 
