@@ -14,6 +14,48 @@ function makeSonic(surfaceAt = groundAt) {
   return sonic;
 }
 
+test('holding jump longer raises Sonic higher, with a capped hold window', () => {
+  function peakAfterHolding(frames, dt = 0.05) {
+    const sonic = makeSonic();
+    sonic.do('JUMP');
+    let peak = sonic.position.y;
+    for (let i = 0; i < 100; i++) {
+      if (i === frames) sonic.stop('JUMP');
+      sonic.update(dt);
+      peak = Math.max(peak, sonic.position.y);
+      if (sonic.onGround) break;
+    }
+    return peak;
+  }
+
+  const tap = peakAfterHolding(1);
+  const partial = peakAfterHolding(3);
+  const full = peakAfterHolding(5);
+  const extra = peakAfterHolding(10);
+  assert.ok(tap < partial && partial < full);
+  assert.equal(full, extra);
+  assert.ok(full > 5.2 && full < 5.8, 'maximum height stays near the previous 5.4 units');
+
+  const framePeaks = Array.from({ length: 15 }, (_, i) => peakAfterHolding(i + 1, 1 / 60));
+  for (let i = 1; i < framePeaks.length; i++) {
+    assert.ok(framePeaks[i] > framePeaks[i - 1]);
+    assert.ok(framePeaks[i] - framePeaks[i - 1] < 0.5, 'one frame must not double jump height');
+  }
+});
+
+test('enemy bounce and damage do not inherit held-jump gravity', () => {
+  const sonic = makeSonic();
+  sonic.do('JUMP');
+  sonic.update(0.05);
+  sonic.bounce(8);
+  sonic.update(0.05);
+  assert.ok(Math.abs(sonic.speed.y - 7.1) < 1e-9);
+
+  sonic.takeHit(1);
+  sonic.update(0.05);
+  assert.ok(Math.abs(sonic.speed.y - 7.1) < 1e-9);
+});
+
 test('spin shortens only Sonic hitbox height and restores it on landing', () => {
   const logic = new Sonic(0, 0, 0, 'player', true, groundAt);
   const model = new EntityModel(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1)));

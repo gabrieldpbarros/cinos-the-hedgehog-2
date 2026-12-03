@@ -14,6 +14,7 @@ export class Sonic extends EntityLogic {
     this.brakeAnimationDirection = 0;
     this.invulnerabilityRemaining = 0;
     this.recovering = false;
+    this.jumpHoldRemaining = 0;
   }
 
   setHitbox(length, height, depth) {
@@ -51,9 +52,40 @@ export class Sonic extends EntityLogic {
     this.brakeStartSpeed = 0;
     this.brakeAnimationDirection = 0;
     this.recovering = true;
+    this.jumpHoldRemaining = 0;
     this.onGround = false;
     this.invulnerabilityRemaining = 2;
     this.setSpeed(away * 4, 8, 0);
+  }
+
+  jump() {
+    if (!this.onGround || this.recovering) return;
+    super.jump();
+    this.jumpHoldRemaining = CONFIG.jumpHoldTime;
+  }
+
+  bounce(speed) {
+    this.jumpHoldRemaining = 0;
+    this.speed.y = speed;
+  }
+
+  moveVertical(dt) {
+    if (this.jumpHoldRemaining > 0 && this.speed.y > 0) {
+      if (this.currentActions.has('JUMP')) {
+        const held = Math.min(dt, this.jumpHoldRemaining);
+        this.speed.y -= CONFIG.gravity * (1 - CONFIG.jumpHoldGravityFactor) * held;
+        this.jumpHoldRemaining -= held;
+        if (this.jumpHoldRemaining < 1e-9) this.jumpHoldRemaining = 0;
+      } else {
+        const heldFraction = 1 - this.jumpHoldRemaining / CONFIG.jumpHoldTime;
+        const releaseFactor = CONFIG.jumpReleaseSpeedFactor +
+          (1 - CONFIG.jumpReleaseSpeedFactor) * heldFraction;
+        this.speed.y *= releaseFactor;
+        this.jumpHoldRemaining = 0;
+      }
+    }
+    super.moveVertical(dt);
+    if (this.onGround || this.speed.y <= 0) this.jumpHoldRemaining = 0;
   }
 
   isDamageVisible() {

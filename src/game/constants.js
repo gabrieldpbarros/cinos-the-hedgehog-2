@@ -2,6 +2,9 @@ export const CONFIG = {
   levelDistance: 1000, // distância horizontal para concluir a fase (metros/unidades),
   gravity: -18,        // unidades/s^2
   jumpVelocity: 12,    // unidades/s
+  jumpHoldTime: 0.25,   // segundos em que segurar o salto reduz a gravidade
+  jumpHoldGravityFactor: 0.9,
+  jumpReleaseSpeedFactor: 0.5,
   maxDt: 0.05,
   launchAcceleration: 12, // unidades/s^2 a partir do repouso
   runAcceleration: 2,      // unidades/s^2 perto do limite de velocidade
