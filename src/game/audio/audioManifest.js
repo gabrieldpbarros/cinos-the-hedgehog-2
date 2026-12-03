@@ -9,8 +9,8 @@
 export const AUDIO_MANIFEST = {
   music: {
     menu: null,
-    level1: null,
-    level2: null,
+    level1: 'src/game/audio/music/music1.mp3',
+    level2: 'src/game/audio/music/music2.mp3',
     boss: null,
     win: null,
     lose: null,
