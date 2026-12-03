@@ -14,6 +14,8 @@ export class Game {
   }
 
   async startGame() {
+    if (this.state !== 'menu') return;
+    this.state = 'loading';
     this.level  = new Level(this.mainInput, CONFIG.levelDistance, { audio: this.audio });
     await this.level.buildLevel();
     this.scene = new SceneView(this.canvas);

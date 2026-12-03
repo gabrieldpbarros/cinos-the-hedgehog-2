@@ -5,6 +5,7 @@ import { CONFIG } from './game/constants.js';
 import { formatHudSpeed, formatHudTime, formatScore, formatTime } from './ui/hudFormat.js';
 
 const canvas = document.getElementById('canvas');
+const stage = document.getElementById('stage');
 const hudScore = document.getElementById('hud-score');
 const hudDistance = document.getElementById('hud-distance');
 const hudSpeed = document.getElementById('hud-speed');
@@ -106,6 +107,30 @@ function renderPause(distance) {
     </section>`;
 }
 
+function renderMenu() {
+  return `
+    <section class="main-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
+      <div class="menu-orbit menu-orbit-one" aria-hidden="true"></div>
+      <div class="menu-orbit menu-orbit-two" aria-hidden="true"></div>
+      <div class="menu-card">
+        <p class="menu-kicker"><span></span> Uma aventura em alta velocidade</p>
+        <h1 class="menu-title" id="menu-title"><span>CINOS</span><small>THE HEDGEHOG 2</small></h1>
+        <div class="menu-stage"><span class="menu-stage-icon">★</span><div><small>PRÓXIMA FASE</small><strong>Green Hill</strong></div><span class="menu-stage-badge">01</span></div>
+        <p class="menu-copy">Corra, salte e colete anéis. A linha de chegada está logo ali.</p>
+        <button class="btn btn-primary menu-play" type="button" data-action="play">Jogar <span aria-hidden="true">➜</span></button>
+        <div class="menu-controls"><span><kbd>A</kbd> <kbd>D</kbd> mover</span><span><kbd>ESPAÇO</kbd> pular</span></div>
+        <p class="menu-credit">Prepare-se para acelerar</p>
+      </div>
+    </section>`;
+}
+
+function renderLoading() {
+  return `
+    <section class="main-menu" role="status" aria-live="polite">
+      <div class="menu-card menu-loading"><div class="loading-ring" aria-hidden="true"></div><h1 class="panel-title">Preparando a fase...</h1></div>
+    </section>`;
+}
+
 function renderLose(distance) {
   const balance = game.level?.ringBalance ?? 0;
   const total = game.level?.ringsCollected ?? 0;
@@ -138,6 +163,7 @@ function renderLose(distance) {
 
       <div class="panel-actions">
         <button class="btn btn-primary" type="button" data-action="restart">Jogar de novo <kbd>Espaço</kbd></button>
+        <button class="btn btn-ghost" type="button" data-action="menu">Menu principal</button>
       </div>
 
       <p class="panel-footnote">Pressione <strong>Espaço</strong> ou <strong>R</strong> para recomeçar.</p>
@@ -179,10 +205,10 @@ function renderWin(distance) {
       </div>
 
       <div class="panel-actions">
-        <button class="btn btn-primary" type="button" data-action="restart">Jogar novamente <kbd>R</kbd></button>
+        <button class="btn btn-primary" type="button" data-action="menu">Voltar ao menu</button>
       </div>
 
-      <p class="panel-footnote">Pressione <strong>Espaço</strong> ou <strong>R</strong> para iniciar uma nova corrida.</p>
+      <p class="panel-footnote">Pressione <strong>Enter</strong> para voltar ao menu principal.</p>
     </section>`;
 }
 
@@ -203,7 +229,8 @@ function updateOverlay(distance) {
   if (game.state === overlayState) return;
   overlayState = game.state;
 
-  const visible = game.state === 'lose' || game.state === 'paused' || game.state === 'win';
+  const visible = game.state === 'menu' || game.state === 'loading' || game.state === 'lose' || game.state === 'paused' || game.state === 'win';
+  stage.classList.toggle('is-menu', game.state === 'menu' || game.state === 'loading');
   overlay.classList.toggle('is-open', visible);
   overlay.setAttribute('aria-hidden', String(!visible));
 
@@ -212,7 +239,9 @@ function updateOverlay(distance) {
     return;
   }
 
-  if (game.state === 'lose') overlay.innerHTML = renderLose(distance);
+  if (game.state === 'menu') overlay.innerHTML = renderMenu();
+  else if (game.state === 'loading') overlay.innerHTML = renderLoading();
+  else if (game.state === 'lose') overlay.innerHTML = renderLose(distance);
   else if (game.state === 'win') overlay.innerHTML = renderWin(distance);
   else overlay.innerHTML = renderPause(distance);
 }
@@ -233,6 +262,15 @@ function toggleAudio() {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (game.state === 'win' && e.code === 'Enter' && !e.repeat) {
+    window.location.reload();
+    return;
+  }
+  if (game.state === 'menu' && (e.code === 'Enter' || e.code === 'Space') && !e.repeat) {
+    e.preventDefault();
+    game.startGame();
+    return;
+  }
   // Escape abre e fecha a pausa, inclusive com o slider de volume focado.
   if (e.code === 'Escape' && !e.repeat) {
     game.togglePause();
@@ -261,7 +299,9 @@ overlay.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
 
-  if (button.dataset.action === 'resume') game.togglePause();
+  if (button.dataset.action === 'play') game.startGame();
+  else if (button.dataset.action === 'menu') window.location.reload();
+  else if (button.dataset.action === 'resume') game.togglePause();
   else if (button.dataset.action === 'restart') window.location.reload();
   else if (button.dataset.action === 'toggle-audio') toggleAudio();
 });
@@ -282,7 +322,6 @@ window.addEventListener('resize', () => {
   game.resizeWindow(window.innerWidth, window.innerHeight);
 });
 
-game.startGame();
 if (debugEnabled) {
   window.__game = game;
   window.__ui = { updateOverlay, updateHud };
