@@ -82,6 +82,38 @@ test('all rings share one instanced mesh while keeping their own transforms', ()
   assert.equal(instances.mesh, null);
 });
 
+test('anéis fora do frustum não entram no lote, mas os da sombra continuam', () => {
+  const scene = new THREE.Scene();
+  const instances = new RingInstances(scene, 8);
+  const makeRing = (x) => new Entity(
+    new Ring(x, 4, `cull:${x}`, null),
+    new RingModel(template),
+  );
+  const near = makeRing(3);
+  const shadowOnly = makeRing(18);
+  const far = makeRing(100);
+  assert.equal(instances.add(near), true);
+  assert.equal(instances.add(shadowOnly), true);
+  assert.equal(instances.add(far), true);
+
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+  camera.position.set(0, 4.5, 12);
+  camera.lookAt(0, 1, 0);
+
+  // O anel em x=18 está fora da câmera, mas dentro do alcance da sombra.
+  instances.update(camera, 0);
+  assert.equal(instances.mesh.count, 2);
+  assert.equal(instances.mesh.castShadow, true, 'a sombra dos anéis visíveis continua ativa');
+
+  // Sem câmera, a janela de distância ainda permite cortar os distantes.
+  instances.update(null, 0, 10);
+  assert.equal(instances.mesh.count, 1);
+
+  instances.update();
+  assert.equal(instances.mesh.count, 3, 'sem câmera nem playerX, todos os anéis entram no lote');
+  instances.dispose();
+});
+
 function playableLevel() {
   const level = makeLevel();
   level.terrain.update = () => [];

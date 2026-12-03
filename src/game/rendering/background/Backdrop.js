@@ -63,6 +63,10 @@ export function bakeFacets(geometry, { color, shade = 0.35, haze = 0, minY = 0, 
 
 const TILE_OFFSETS = [-1, 0, 1, 2, 3];
 
+// Ordem de desenho entre os opacos: primeiro plano (0), água e por fim o céu.
+export const WATER_RENDER_ORDER = 1;
+export const SKY_RENDER_ORDER = 2;
+
 const vertexColorMaterial = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
 
 // Esfera invertida com gradiente vertical, sempre centrada na câmera.
@@ -73,7 +77,6 @@ export class SkyDome {
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
-        depthTest: false,
         uniforms: {
           top: { value: new THREE.Color(PALETTE.skyTop) },
           horizon: { value: new THREE.Color(PALETTE.horizon) },
@@ -84,6 +87,8 @@ export class SkyDome {
           void main() {
             vDirection = normalize(position);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            // Profundidade máxima: o céu só preenche os pixels que nada mais cobriu.
+            gl_Position.z = gl_Position.w;
           }`,
         fragmentShader: /* glsl */ `
           uniform vec3 top;
@@ -100,7 +105,10 @@ export class SkyDome {
           }`,
       }),
     );
-    this.mesh.renderOrder = -1;
+    // Desenhado por último entre os opacos, no plano mais distante. Antes ele pintava a
+    // tela inteira primeiro e tudo era desenhado por cima; agora o teste de profundidade
+    // descarta os pixels já cobertos e o resultado na tela é o mesmo.
+    this.mesh.renderOrder = SKY_RENDER_ORDER;
     this.mesh.frustumCulled = false;
   }
 
@@ -217,6 +225,9 @@ export class WaterPlane {
       fragmentShader: WATER_FRAGMENT,
     }));
     this.mesh.frustumCulled = false;
+    // A água fica atrás da pista e das entidades. Desenhá-la depois delas deixa o teste
+    // de profundidade descartar cedo os pixels já cobertos, sem rodar o shader das ondas.
+    this.mesh.renderOrder = WATER_RENDER_ORDER;
 
     // Espuma onde a terra da pista (z = ±metade da profundidade) encontra a água.
     const foamGeometry = new THREE.PlaneGeometry(width, 1.1);
@@ -234,10 +245,10 @@ export class WaterPlane {
     this.uniforms.time.value += dt;
   }
 
-  follow(camera, terrainY) {
+  follow(camera) {
     // Anda em passos de uma célula para os vértices não "nadarem" sob as ondas.
     const x = Math.round(camera.position.x / WaterPlane.CELL) * WaterPlane.CELL;
-    this.mesh.position.set(x, this.baseY + terrainY, 0);
+    this.mesh.position.set(x, this.baseY, 0);
   }
 }
 
@@ -247,7 +258,7 @@ export class WaterPlane {
  * câmera oblíqua olha bem adiante na pista.
  */
 export class RidgeLayer {
-  constructor({ seed, z, baseY, width, columns, minHeight, maxHeight, depth, color, haze, followY }) {
+  constructor({ seed, z, baseY, width, columns, minHeight, maxHeight, depth, color, haze }) {
     const random = seededRandom(seed);
     const step = width / columns;
     const heights = [];
@@ -262,7 +273,6 @@ export class RidgeLayer {
     this.width = width;
     this.z = z;
     this.baseY = baseY;
-    this.followY = followY;
 
     // Três fileiras por coluna: base (frente), meio (deslocado) e crista (fundo).
     const positions = [];
@@ -302,10 +312,10 @@ export class RidgeLayer {
     return this.heights[i];
   }
 
-  follow(camera, terrainY) {
+  follow(camera) {
     const current = Math.floor(camera.position.x / this.width);
     this.tiles.forEach((tile, k) => tile.position.set((current + TILE_OFFSETS[k]) * this.width, 0, 0));
-    this.group.position.set(0, this.baseY + terrainY * this.followY, this.z);
+    this.group.position.set(0, this.baseY, this.z);
   }
 }
 
@@ -346,13 +356,13 @@ export class CloudLayer {
     this.drift += this.speed * dt;
   }
 
-  follow(camera, terrainY) {
+  follow(camera) {
     const left = camera.position.x - this.span / 2;
     this.group.children.forEach((cloud, i) => {
       const offset = (((this.offsets[i] + this.drift - left) % this.span) + this.span) % this.span;
       cloud.position.x = left + offset;
     });
-    this.group.position.y = terrainY;
+    this.group.position.y = 0;
   }
 }
 
@@ -579,11 +589,11 @@ export class MesaLayer {
     this.group.add(...this.tiles);
   }
 
-  follow(camera, terrainY) {
+  follow(camera) {
     const current = Math.floor(camera.position.x / this.width);
     this.tiles.forEach((tile, k) => tile.position.set((current + TILE_OFFSETS[k]) * this.width, 0, 0));
-    // Mesma altura da água: a espuma fica sempre na linha d'água.
-    this.group.position.y = terrainY;
+    // O nível do mar fica fixo; a câmera é que sobe e desce com o terreno.
+    this.group.position.y = 0;
   }
 }
 
@@ -597,11 +607,11 @@ export class Backdrop {
       // Cordilheira mais alta e variada no horizonte.
       new RidgeLayer({
         seed: 3, z: -330, baseY: -14, width: 420, columns: 20, minHeight: 32, maxHeight: 78,
-        depth: 50, color: '#7d9ad8', haze: 0.5, followY: 0.98,
+        depth: 50, color: '#7d9ad8', haze: 0.5,
       }),
       new RidgeLayer({
         seed: 7, z: -275, baseY: -14, width: 320, columns: 24, minHeight: 14, maxHeight: 32,
-        depth: 28, color: '#4fa66a', haze: 0.38, followY: 0.96,
+        depth: 28, color: '#4fa66a', haze: 0.38,
       }),
       // Ilhas grandes ao longe, desbotadas pela névoa.
       new MesaLayer({
@@ -623,15 +633,15 @@ export class Backdrop {
     scene.add(this.group);
     scene.background = new THREE.Color(PALETTE.horizon);
     // Desbota a pista e os platôs distantes para a cor do horizonte (perspectiva aérea).
-    scene.fog = new THREE.Fog(PALETTE.horizon, 110, 430);
+    scene.fog = new THREE.Fog(PALETTE.horizon, 80, 320);
   }
 
   advance(dt) {
     for (const layer of this.layers) layer.advance?.(dt);
   }
 
-  follow(camera, terrainY) {
+  follow(camera) {
     this.sky.follow(camera);
-    for (const layer of this.layers) layer.follow(camera, terrainY);
+    for (const layer of this.layers) layer.follow(camera);
   }
 }

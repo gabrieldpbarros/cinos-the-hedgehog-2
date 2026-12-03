@@ -6,6 +6,20 @@ import { Backdrop } from './background/Backdrop.js';
 import { RingInstances } from './entities/RingInstances.js';
 import { SmokePuff } from './effects/SmokePuff.js';
 import { ScorePopup } from './effects/ScorePopup.js';
+import { createFinishLine } from './FinishLine.js';
+import { getBridgeGeometry, getBridgeMaterial } from './terrain/BridgeChunkModel.js';
+import { createFishModel } from './entities/FishModel.js';
+
+// Em notebooks com duas GPUs, o navegador costuma criar o contexto WebGL na integrada.
+// "high-performance" pede a dedicada; é só um pedido (o navegador e o sistema decidem),
+// e não muda nada na imagem.
+export const RENDERER_OPTIONS = Object.freeze({
+  antialias: true,
+  powerPreference: 'high-performance',
+});
+
+// Camada usada só pelas cópias do aquecimento de shaders.
+const WARM_UP_LAYER = 31;
 
 export class SceneView {
   constructor(canvas) {
@@ -22,7 +36,7 @@ export class SceneView {
 
     this.activeCamera = this.cameras.side;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ canvas, ...RENDERER_OPTIONS });
     // Em telas Retina, 2x multiplica a área de pixels por quatro. 1,5x preserva a
     // nitidez sem dobrar o custo de preenchimento da cena.
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -35,7 +49,6 @@ export class SceneView {
     this.backdrop = new Backdrop(this.scene, getTerrainMaterials());
     this.ringInstances = new RingInstances(this.scene);
     this.effects = [];
-    this.terrainY = 0;
 
     this.resize(window.innerWidth, window.innerHeight);
   }
@@ -52,38 +65,72 @@ export class SceneView {
   }
 
   drawFinishLine(x, groundY) {
-    const gate = new THREE.Group();
-    const postMaterial = new THREE.MeshStandardMaterial({ color: 0xe53935 });
-    const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x171717 });
-    const lightMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    this.finishLine = createFinishLine(x, groundY);
+    this.scene.add(this.finishLine);
+  }
 
-    // Pórticos e faixa quadriculada posicionada no X da chegada.
-    for (const z of [-3.5, 3.5]) {
-      const post = new THREE.Mesh(
-        new THREE.BoxGeometry(0.3, 4.5, 0.3),
-        postMaterial
-      );
-      post.position.set(x, groundY + 2.25, z);
-      gate.add(post);
+  /**
+   * Compila de antemão os shaders de tudo o que só aparece no meio da corrida (fumaça,
+   * popup de pontos, ponte, peixe e linha de chegada). Sem isso, a primeira ocorrência de
+   * cada um compila o programa na hora e o jogo engasga, justamente ao derrotar o primeiro
+   * inimigo.
+   *
+   * As cópias ficam numa camada própria, que as câmeras do jogo não enxergam. Assim o
+   * aquecimento roda em segundo plano, sem atrasar o início da corrida, e as cópias nunca
+   * aparecem. Elas também nunca são descartadas: descartar o material liberaria o
+   * programa compilado.
+   */
+  async warmUp() {
+    const group = new THREE.Group();
+    group.name = 'shader-warm-up';
+    group.add(new SmokePuff(0, 0, 0).object);
+    group.add(new ScorePopup(0, 0, 0, '0').object);
+    group.add(createFinishLine(0, 0));
+    // receiveShadow entra na chave do programa: as cópias precisam das mesmas flags
+    // que a ponte e o peixe recebem na cena real.
+    const shadowed = [new THREE.Mesh(getBridgeGeometry(), getBridgeMaterial())];
+    try {
+      shadowed.push((await createFishModel()).getObject3D());
+    } catch (error) {
+      console.warn('Peixe fora do aquecimento de shaders:', error);
     }
-
-    for (let row = 0; row < 12; row++) {
-      for (let column = 0; column < 2; column++) {
-        const square = new THREE.Mesh(
-          new THREE.BoxGeometry(0.22, 0.38, 0.38),
-          (row + column) % 2 === 0 ? lightMaterial : darkMaterial
-        );
-        square.position.set(
-          x,
-          groundY + 4.37 - row * 0.38,
-          (column - 0.5) * 0.4
-        );
-        gate.add(square);
-      }
+    for (const object of shadowed) {
+      object.traverse((child) => {
+        if (child.isMesh) child.castShadow = child.receiveShadow = true;
+      });
+      group.add(object);
     }
+    group.traverse((object) => {
+      object.layers.set(WARM_UP_LAYER);
+      // Desenhadas sempre que a camada estiver ativa, mesmo fora do frustum.
+      object.frustumCulled = false;
+    });
+    this.scene.add(group);
+    this.warmUpGroup = group;
 
-    this.scene.add(gate);
-    this.finishLine = gate;
+    try {
+      await this.renderer.compileAsync(this.scene, this.activeCamera);
+      this.renderWarmUpFrame();
+    } catch (error) {
+      console.warn('Falha no aquecimento de shaders:', error);
+    }
+  }
+
+  // compileAsync não cobre o passe de sombra nem envia as geometrias à GPU. Um quadro
+  // com a camada de aquecimento ativa, desenhado na própria tela com viewport de 1×1,
+  // resolve os dois e usa os mesmos programas da tela (um alvo fora da tela criaria
+  // variantes que nunca seriam usadas). O pixel é sobrescrito no quadro seguinte.
+  renderWarmUpFrame() {
+    const camera = this.activeCamera;
+    const viewport = this.renderer.getViewport(new THREE.Vector4());
+    camera.layers.enable(WARM_UP_LAYER);
+    this.renderer.setViewport(0, 0, 1, 1);
+    try {
+      this.renderer.render(this.scene, camera);
+    } finally {
+      this.renderer.setViewport(viewport);
+      camera.layers.disable(WARM_UP_LAYER);
+    }
   }
 
   drawEntity(entity) {
@@ -153,14 +200,13 @@ export class SceneView {
     this.cameras.oneQuarter.lookAt(x, terrainY + 1, 0);
 
     this.lighting.followTerrain(x, terrainY);
-    this.terrainY = terrainY;
-    this.ringInstances.update();
+    this.ringInstances.update(this.activeCamera, x);
     this.updateEffects(dt);
     this.backdrop.advance(dt);
   }
 
   render() {
-    this.backdrop.follow(this.activeCamera, this.terrainY);
+    this.backdrop.follow(this.activeCamera);
     this.renderer.render(this.scene, this.activeCamera);
   }
 }
