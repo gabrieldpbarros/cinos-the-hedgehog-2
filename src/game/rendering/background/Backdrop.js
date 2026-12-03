@@ -63,6 +63,10 @@ export function bakeFacets(geometry, { color, shade = 0.35, haze = 0, minY = 0, 
 
 const TILE_OFFSETS = [-1, 0, 1, 2, 3];
 
+// Ordem de desenho entre os opacos: primeiro plano (0), água e por fim o céu.
+export const WATER_RENDER_ORDER = 1;
+export const SKY_RENDER_ORDER = 2;
+
 const vertexColorMaterial = () => new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
 
 // Esfera invertida com gradiente vertical, sempre centrada na câmera.
@@ -73,7 +77,6 @@ export class SkyDome {
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
-        depthTest: false,
         uniforms: {
           top: { value: new THREE.Color(PALETTE.skyTop) },
           horizon: { value: new THREE.Color(PALETTE.horizon) },
@@ -84,6 +87,8 @@ export class SkyDome {
           void main() {
             vDirection = normalize(position);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            // Profundidade máxima: o céu só preenche os pixels que nada mais cobriu.
+            gl_Position.z = gl_Position.w;
           }`,
         fragmentShader: /* glsl */ `
           uniform vec3 top;
@@ -100,7 +105,10 @@ export class SkyDome {
           }`,
       }),
     );
-    this.mesh.renderOrder = -1;
+    // Desenhado por último entre os opacos, no plano mais distante. Antes ele pintava a
+    // tela inteira primeiro e tudo era desenhado por cima; agora o teste de profundidade
+    // descarta os pixels já cobertos e o resultado na tela é o mesmo.
+    this.mesh.renderOrder = SKY_RENDER_ORDER;
     this.mesh.frustumCulled = false;
   }
 
@@ -217,6 +225,9 @@ export class WaterPlane {
       fragmentShader: WATER_FRAGMENT,
     }));
     this.mesh.frustumCulled = false;
+    // A água fica atrás da pista e das entidades. Desenhá-la depois delas deixa o teste
+    // de profundidade descartar cedo os pixels já cobertos, sem rodar o shader das ondas.
+    this.mesh.renderOrder = WATER_RENDER_ORDER;
 
     // Espuma onde a terra da pista (z = ±metade da profundidade) encontra a água.
     const foamGeometry = new THREE.PlaneGeometry(width, 1.1);

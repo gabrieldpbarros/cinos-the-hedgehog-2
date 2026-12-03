@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import {
-  Backdrop, CloudLayer, MesaLayer, PALETTE, RidgeLayer, WaterPlane, bakeFacets, plainTerrainMaterials, seededRandom,
+  Backdrop, CloudLayer, MesaLayer, PALETTE, RidgeLayer, SkyDome, WaterPlane, bakeFacets, plainTerrainMaterials, seededRandom,
 } from '../src/game/rendering/background/Backdrop.js';
 
 const cameraAt = (x, y = 4.5, z = 12) => {
@@ -135,4 +135,17 @@ test('water animates, steps with the camera in whole cells and has foam along th
   const index = water.mesh.geometry.index;
   const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(position, index.getX(k)));
   assert.ok(new THREE.Vector3().crossVectors(b.sub(a), c.sub(a)).y > 0);
+});
+
+test('água e céu são desenhados depois do primeiro plano', () => {
+  const sky = new SkyDome();
+  const water = new WaterPlane({ y: -12, near: -120, far: 640 });
+
+  assert.ok(water.mesh.renderOrder > 0, 'a água vem depois da pista e das entidades');
+  assert.ok(sky.mesh.renderOrder > water.mesh.renderOrder, 'o céu é o último opaco');
+  assert.equal(sky.mesh.material.transparent, false);
+  // O céu testa a profundidade no plano mais distante, sem escrever nela.
+  assert.equal(sky.mesh.material.depthTest, true);
+  assert.equal(sky.mesh.material.depthWrite, false);
+  assert.match(sky.mesh.material.vertexShader, /gl_Position\.z = gl_Position\.w;/);
 });

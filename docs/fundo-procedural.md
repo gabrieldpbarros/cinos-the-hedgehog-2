@@ -33,7 +33,7 @@ Este documento explica como o cenário atrás da pista é construído: céu, nuv
 
 ## Céu (`SkyDome`)
 
-Uma esfera com `side: BackSide` (vista por dentro), `depthTest` e `depthWrite` desligados e `renderOrder = -1`: é desenhada primeiro e tudo aparece na frente dela. O shader usa a direção de cada ponto da esfera:
+Uma esfera com `side: BackSide` (vista por dentro) e `depthWrite` desligado. O vertex shader fixa a profundidade no plano mais distante (`gl_Position.z = gl_Position.w`) e `renderOrder = 2` a desenha por último entre os objetos opacos: o teste de profundidade descarta os pixels já cobertos, então ela só preenche o que nada mais cobriu e tudo continua aparecendo na frente dela. A água usa `renderOrder = 1` pelo mesmo motivo: é desenhada depois da pista e das entidades, que cobrem boa parte dela. O shader usa a direção de cada ponto da esfera:
 
 ```glsl
 float h = vDirection.y;               // -1 (para baixo) a 1 (zênite)
