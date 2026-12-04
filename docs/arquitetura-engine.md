@@ -71,7 +71,7 @@ O HUD mostra distância, velocidade, **saldo de anéis** e o **tempo da fase**. 
 | `LOOK_UP` | W/↑ | Igual ao `CROUCH`, mas olha para cima; se as duas teclas estiverem pressionadas, agachar vence. |
 | `BOOST` | Shift esquerdo/direito | Ação reservada; não altera a física nesta versão. |
 
-Além do `PlayerController`, `main.js` trata `C` (câmera), `P`/`Esc` (pausa), `R` (reinício na pausa ou no fim) e `Espaço` (reinício após vitória/derrota). Os mesmos atalhos aparecem no menu de pausa e nos botões do overlay.
+Além do `PlayerController`, `main.js` trata `C` (câmera), `Esc` (pausa), `R` (reinício na pausa ou no fim) e `Espaço` (reinício após vitória/derrota). Os mesmos atalhos aparecem no menu de pausa e nos botões do overlay.
 
 `Entity.handleAction(action, state)` encaminha a ação para `logic.do()` ou `logic.stop()`, que alteram `currentActions`. O controlador decide *qual* intenção existe; a entidade decide *como* ela afeta sua física. `StaticController` conserva a mesma interface de atualização, embora não envie comandos de movimento.
 

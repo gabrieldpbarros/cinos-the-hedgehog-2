@@ -27,7 +27,7 @@ O carregamento começa após o primeiro gesto do jogador. Arquivo ausente, respo
 
 ## Volume e mute
 
-- O menu de pausa tem um mixer com sliders separados para **Música** e **Efeitos sonoros**, e o botão **Som ligado / Som desligado**.
+- O menu de pausa tem um mixer com sliders separados para **Música** e **Efeitos sonoros**, e um ícone de som no canto para mutar ou ligar o som.
 - A tecla `M` também alterna o mute enquanto o jogo está pausado.
 - O volume da música é persistido em `cinos.musicVolume`, o volume dos efeitos em `cinos.sfxVolume`, e o volume mestre em `cinos.volume`; o mute usa `cinos.muted`. Os valores vão de 0 a 1.
 - O mute usa o ganho mestre; os sliders ajustam `musicBus` e `sfxBus` separadamente, sem interromper a reprodução.

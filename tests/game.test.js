@@ -73,6 +73,18 @@ test('pause toggles only between playing and paused and freezes updates', () => 
   assert.equal(game.state, 'menu');
 });
 
+test('win distance uses the finish line instead of physics overshoot', () => {
+  const game = new Game(null, null);
+  game.state = 'win';
+  game.level = {
+    startPosX: 0,
+    finishX: 1000,
+    sonic: { logic: { getPosition: () => ({ x: 1000.01, y: 0 }) } },
+  };
+
+  assert.equal(game.getDistance(), 1000);
+});
+
 test('contact with a later enemy ends play and a removed enemy leaves the scene', () => {
   const game = new Game(null, null);
   const far = { logic: {} };

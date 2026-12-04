@@ -14,6 +14,8 @@ export class Game {
   }
 
   async startGame() {
+    if (this.state !== 'menu') return;
+    this.state = 'loading';
     this.level  = new Level(this.mainInput, CONFIG.levelDistance, { audio: this.audio });
     await this.level.buildLevel();
     this.scene = new SceneView(this.canvas);
@@ -96,6 +98,7 @@ export class Game {
 
   getDistance() {
     if (!this.level?.sonic) return 0;
+    if (this.state === 'win') return this.level.finishX - this.level.startPosX;
     return this.level.sonic.logic.getPosition().x - this.level.startPosX;
   }
 
