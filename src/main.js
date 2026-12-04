@@ -27,7 +27,7 @@ function renderControls() {
   return `
     <div class="control">
       <span>Mover</span>
-      <span class="keys"><kbd>A</kbd><kbd>D</kbd><em>ou</em><kbd class="arrow">←</kbd><kbd class="arrow">→</kbd></span>
+      <span class="keys"><kbd>A</kbd><kbd>D</kbd><span>/</span><kbd class="arrow">←</kbd><kbd class="arrow">→</kbd></span>
     </div>
     <div class="control">
       <span>Pular / girar</span>
@@ -35,36 +35,36 @@ function renderControls() {
     </div>
     <div class="control">
       <span>Agachar</span>
-      <span class="keys"><kbd>S</kbd><em>ou</em><kbd class="arrow">↓</kbd></span>
+      <span class="keys"><kbd>S</kbd><span>/</span><kbd class="arrow">↓</kbd></span>
     </div>
     <div class="control">
       <span>Olhar para cima</span>
-      <span class="keys"><kbd>W</kbd><em>ou</em><kbd class="arrow">↑</kbd></span>
+      <span class="keys"><kbd>W</kbd><span>/</span><kbd class="arrow">↑</kbd></span>
     </div>
     <div class="control">
       <span>Câmera</span>
       <span class="keys"><kbd>C</kbd></span>
     </div>
     <div class="control">
-      <span>Pausar</span>
-      <span class="keys"><kbd>P</kbd><em>ou</em><kbd>Esc</kbd></span>
+      <span>Pausar / continuar</span>
+      <span class="keys"><kbd>Esc</kbd></span>
     </div>
     <div class="control">
-      <span>Reiniciar partida</span>
-      <span class="keys"><kbd>R</kbd><em>ou</em><kbd>Espaço</kbd><em>no fim</em></span>
-    </div>
-    <div class="control">
-      <span>Derrotar inimigo</span>
-      <span class="keys"><kbd>Espaço</kbd><em>no ar</em></span>
-    </div>
-    <div class="control">
-      <span>Coletar anéis</span>
-      <span class="keys"><em>encoste no anel</em></span>
-    </div>
-    <div class="control">
-      <span>Som</span>
-      <span class="keys"><kbd>M</kbd><em>na pausa</em></span>
+      <span>Reiniciar na pausa</span>
+      <span class="keys"><kbd>R</kbd></span>
     </div>`;
+}
+
+function renderSoundIcon(muted) {
+  const waves = muted
+    ? '<path d="M17 9l5 6m0-6l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+    : '<path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.5 5.5a8.5 8.5 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/>${waves}</svg>`;
+}
+
+function renderSoundButton(muted) {
+  const label = muted ? 'Ativar som' : 'Mutar som';
+  return `<button class="menu-sound" type="button" data-action="toggle-audio" aria-pressed="${muted}" aria-label="${label}" title="${label}">${renderSoundIcon(muted)}</button>`;
 }
 
 function renderPause(distance) {
@@ -72,54 +72,62 @@ function renderPause(distance) {
   const musicVolume = Math.round((game.audio?.musicVolume ?? 0.7) * 100);
   const sfxVolume = Math.round((game.audio?.sfxVolume ?? 0.7) * 100);
   return `
-    <section class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-      <p class="eyebrow">Pausa · ${distance} m · ${formatTime(game.getElapsedTime())}</p>
-      <h1 class="panel-title" id="overlay-title">Jogo pausado</h1>
-      <p class="panel-subtitle">Respire, ajuste a rota e volte quando quiser. Os controles também estão logo abaixo.</p>
+    <section class="overlay-panel sonic-menu pause-menu" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <header class="menu-header">
+        <p class="menu-kicker">Green Hill</p>
+        <h1 class="panel-title" id="overlay-title">Pausado</h1>
+        <p class="menu-status">${distance} m · ${formatTime(game.getElapsedTime())}</p>
+      </header>
 
-      <div class="controls-heading">
-        <h2>Controles</h2>
-        <span>Teclado</span>
+      <div class="panel-actions sonic-actions" aria-label="Menu de pausa">
+        <button class="btn btn-primary menu-action" type="button" data-action="resume"><span>Continuar</span></button>
+        <button class="btn btn-ghost menu-action" type="button" data-action="restart"><kbd>R</kbd><span>Reiniciar</span></button>
       </div>
-      <div class="control-grid">${renderControls()}</div>
 
-      <div class="mixer" aria-label="Mixer">
-        <div class="mixer-heading">Mixer</div>
+      <div class="menu-toolbar">${renderSoundButton(muted)}</div>
+      <details class="menu-controls">
+        <summary>Controles</summary>
+        <div class="control-grid">${renderControls()}</div>
+      </details>
+
+      <div class="mixer" aria-label="Volume">
         <div class="volume-control">
           <label for="music-volume">Música</label>
           <input id="music-volume" type="range" min="0" max="100" step="1" value="${musicVolume}" aria-valuetext="${musicVolume}%" data-volume="music">
           <output for="music-volume" data-volume-output="music">${musicVolume}%</output>
         </div>
         <div class="volume-control">
-          <label for="sfx-volume">Efeitos sonoros</label>
+          <label for="sfx-volume">Efeitos</label>
           <input id="sfx-volume" type="range" min="0" max="100" step="1" value="${sfxVolume}" aria-valuetext="${sfxVolume}%" data-volume="sfx">
           <output for="sfx-volume" data-volume-output="sfx">${sfxVolume}%</output>
         </div>
       </div>
-
-      <div class="panel-actions">
-        <button class="btn btn-primary" type="button" data-action="resume">Continuar <kbd>P</kbd></button>
-        <button class="btn btn-ghost" type="button" data-action="restart">Reiniciar <kbd>R</kbd></button>
-        <button class="btn btn-ghost" type="button" data-action="toggle-audio" aria-pressed="${muted}">${muted ? 'Som desligado' : 'Som ligado'} <kbd>M</kbd></button>
-      </div>
-
-      <p class="panel-footnote"><strong>Dica:</strong> pule sobre BuzzBombers para derrotá-los. Com anéis, um impacto custa o saldo, mas não encerra a corrida.</p>
     </section>`;
 }
 
 function renderMenu() {
+  const muted = game.audio?.muted ?? false;
   return `
-    <section class="main-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
-      <div class="menu-orbit menu-orbit-one" aria-hidden="true"></div>
-      <div class="menu-orbit menu-orbit-two" aria-hidden="true"></div>
+    <section class="main-menu sonic-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title">
       <div class="menu-card">
-        <p class="menu-kicker"><span></span> Uma aventura em alta velocidade</p>
-        <h1 class="menu-title" id="menu-title"><span>CINOS</span><small>THE HEDGEHOG 2</small></h1>
-        <div class="menu-stage"><span class="menu-stage-icon">★</span><div><small>PRÓXIMA FASE</small><strong>Green Hill</strong></div><span class="menu-stage-badge">01</span></div>
-        <p class="menu-copy">Corra, salte e colete anéis. A linha de chegada está logo ali.</p>
-        <button class="btn btn-primary menu-play" type="button" data-action="play">Jogar <span aria-hidden="true">➜</span></button>
-        <div class="menu-controls"><span><kbd>A</kbd> <kbd>D</kbd> mover</span><span><kbd>ESPAÇO</kbd> pular</span></div>
-        <p class="menu-credit">Prepare-se para acelerar</p>
+        <header class="menu-header">
+          <p class="menu-kicker">Green Hill Zone</p>
+          <h1 class="menu-title" id="menu-title"><span>CINOS</span><small>THE HEDGEHOG 2</small></h1>
+        </header>
+        <nav class="panel-actions sonic-actions" aria-label="Menu principal">
+          <button class="btn btn-primary menu-action menu-play" type="button" data-action="play" autofocus><kbd>Enter</kbd><span>Iniciar</span></button>
+        </nav>
+        <div class="menu-toolbar">${renderSoundButton(muted)}</div>
+        <details class="menu-controls">
+          <summary>Controles</summary>
+          <div class="control-grid">${renderControls()}</div>
+        </details>
+        <p class="menu-status">1-1 Green Hill · 1000 m</p>
+        <details class="menu-controls menu-credits">
+          <summary>Créditos</summary>
+          <p><strong>Modelos:</strong> <a href="https://sketchfab.com/3d-models/sonic-lost-world-sonic-model-animator-fan-fb39590ebb7843bf8aac39773c0260ff" target="_blank" rel="noopener noreferrer">Sonic</a>, <a href="https://sketchfab.com/sliderm" target="_blank" rel="noopener noreferrer">BuzzBomber</a>, <a href="https://sketchfab.com/3d-models/sonic-ring-e4929fb428bb4c128f820b0bcd08848c" target="_blank" rel="noopener noreferrer">Anel</a>, <a href="https://sketchfab.com/3d-models/sonic-generations-chopper-9fc0519412de4433807010ba5912d70f" target="_blank" rel="noopener noreferrer">Chopper</a> (lavareefescape, CC BY 4.0).</p>
+          <p><strong>Fontes:</strong> <a href="https://fonts.google.com/specimen/Bungee" target="_blank" rel="noopener noreferrer">Bungee</a> e <a href="https://fonts.google.com/specimen/Chakra+Petch" target="_blank" rel="noopener noreferrer">Chakra Petch</a>, SIL OFL 1.1.</p>
+        </details>
       </div>
     </section>`;
 }
@@ -131,24 +139,31 @@ function renderLoading() {
     </section>`;
 }
 
+function formatDistance(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return '0';
+  const rounded = Math.round(number);
+  return Math.abs(number - rounded) < 0.05 ? String(rounded) : number.toFixed(1);
+}
+
 function renderLose(distance) {
   const balance = game.level?.ringBalance ?? 0;
   const total = game.level?.ringsCollected ?? 0;
   return `
-    <section class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-      <p class="eyebrow">Fim da corrida</p>
-      <h1 class="panel-title" id="overlay-title">Derrota!</h1>
-      <p class="panel-subtitle">Você ficou sem anéis. Colete mais na próxima tentativa e use o giro para abrir caminho.</p>
+    <section class="overlay-panel sonic-menu pause-menu" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <header class="menu-header">
+        <p class="menu-kicker">Fim da corrida</p>
+        <h1 class="panel-title" id="overlay-title">Derrota</h1>
+      </header>
 
-      <div class="results">
+      <div class="menu-results">
         <div class="result-card score">
           <span>Pontos</span>
           <strong>${formatScore(game.getScore())}</strong>
-          <small>sem bônus de tempo</small>
         </div>
         <div class="result-card">
           <span>Distância</span>
-          <strong>${distance} m</strong>
+          <strong>${formatDistance(distance)} m</strong>
         </div>
         <div class="result-card">
           <span>Tempo</span>
@@ -157,29 +172,30 @@ function renderLose(distance) {
         <div class="result-card">
           <span>Anéis</span>
           <strong>${balance}<span class="result-total"> / ${total}</span></strong>
-          <small>saldo / total coletado</small>
         </div>
       </div>
 
-      <div class="panel-actions">
-        <button class="btn btn-primary" type="button" data-action="restart">Jogar de novo <kbd>Espaço</kbd></button>
-        <button class="btn btn-ghost" type="button" data-action="menu">Menu principal</button>
+      <div class="panel-actions sonic-actions" aria-label="Derrota">
+        <button class="btn btn-primary menu-action" type="button" data-action="restart"><kbd>Espaço</kbd><span>Jogar de novo</span></button>
+        <button class="btn btn-ghost menu-action" type="button" data-action="menu"><span>Menu principal</span></button>
       </div>
-
-      <p class="panel-footnote">Pressione <strong>Espaço</strong> ou <strong>R</strong> para recomeçar.</p>
     </section>`;
 }
 
-function renderWin(distance) {
+function renderWin() {
   const results = game.getResults();
   const balance = game.level?.ringBalance ?? 0;
+  const startPosX = game.level?.startPosX ?? 0;
+  const finishX = game.level?.finishX ?? startPosX + (game.level?.finishDistance ?? 1000);
+  const winDistance = finishX - startPosX;
   return `
-    <section class="overlay-panel" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-      <p class="eyebrow">Objetivo concluído</p>
-      <h1 class="panel-title" id="overlay-title">Fase concluída!</h1>
-      <p class="panel-subtitle">Você cruzou a linha de chegada. Confira sua pontuação e tente superá-la.</p>
+    <section class="overlay-panel sonic-menu pause-menu" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <header class="menu-header">
+        <p class="menu-kicker">Objetivo concluído</p>
+        <h1 class="panel-title" id="overlay-title">Fase concluída</h1>
+      </header>
 
-      <div class="results">
+      <div class="menu-results">
         <div class="result-card score">
           <span>Pontos</span>
           <strong>${formatScore(results.score)}</strong>
@@ -187,7 +203,7 @@ function renderWin(distance) {
         </div>
         <div class="result-card">
           <span>Distância</span>
-          <strong>${distance} m</strong>
+          <strong>${formatDistance(winDistance)} m</strong>
         </div>
         <div class="result-card">
           <span>Tempo</span>
@@ -196,7 +212,7 @@ function renderWin(distance) {
         <div class="result-card">
           <span>Anéis</span>
           <strong>${balance}<span class="result-total"> / ${results.rings}</span></strong>
-          <small>saldo / total coletado · ${results.ringsPerMinute.toFixed(1)} por minuto</small>
+          <small>${results.ringsPerMinute.toFixed(1)} por minuto</small>
         </div>
         <div class="result-card grade">
           <span>Nota</span>
@@ -204,11 +220,9 @@ function renderWin(distance) {
         </div>
       </div>
 
-      <div class="panel-actions">
-        <button class="btn btn-primary" type="button" data-action="menu">Voltar ao menu</button>
+      <div class="panel-actions sonic-actions" aria-label="Vitória">
+        <button class="btn btn-primary menu-action" type="button" data-action="menu"><kbd>Enter</kbd><span>Voltar ao menu</span></button>
       </div>
-
-      <p class="panel-footnote">Pressione <strong>Enter</strong> para voltar ao menu principal.</p>
     </section>`;
 }
 
@@ -242,7 +256,7 @@ function updateOverlay(distance) {
   if (game.state === 'menu') overlay.innerHTML = renderMenu();
   else if (game.state === 'loading') overlay.innerHTML = renderLoading();
   else if (game.state === 'lose') overlay.innerHTML = renderLose(distance);
-  else if (game.state === 'win') overlay.innerHTML = renderWin(distance);
+  else if (game.state === 'win') overlay.innerHTML = renderWin();
   else overlay.innerHTML = renderPause(distance);
 }
 
@@ -250,8 +264,11 @@ function updateAudioButton() {
   const button = overlay.querySelector('[data-action="toggle-audio"]');
   if (!button) return;
   const muted = game.audio?.muted ?? false;
+  const label = muted ? 'Ativar som' : 'Mutar som';
   button.setAttribute('aria-pressed', String(muted));
-  button.innerHTML = `${muted ? 'Som desligado' : 'Som ligado'} <kbd>M</kbd>`;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('title', label);
+  button.innerHTML = renderSoundIcon(muted);
 }
 
 function toggleAudio() {
@@ -276,6 +293,11 @@ window.addEventListener('keydown', (e) => {
     game.togglePause();
     return;
   }
+  if (e.code === 'KeyM' && !e.repeat && (game.state === 'menu' || game.state === 'paused')) {
+    e.preventDefault();
+    toggleAudio();
+    return;
+  }
   if (e.target instanceof Element &&
       e.target.closest('input, button, select, textarea')) return;
 
@@ -283,12 +305,7 @@ window.addEventListener('keydown', (e) => {
     game.switchCamera();
     game.audio?.play('camera');
   }
-  if (e.code === 'KeyP' && !e.repeat) game.togglePause();
   if (e.code === 'KeyR' && game.state === 'paused') window.location.reload();
-  if (e.code === 'KeyM' && game.state === 'paused') {
-    e.preventDefault();
-    toggleAudio();
-  }
   if ((e.code === 'Space' || e.code === 'KeyR') &&
       (game.state === 'lose' || game.state === 'win') && restartReady) {
     window.location.reload();
@@ -358,7 +375,7 @@ function loop() {
   if ((game.state === 'lose' || game.state === 'win') &&
       !input.isDown('Space')) restartReady = true;
 
-  const distance = game.getDistance().toFixed(1);
+  const distance = formatDistance(game.getDistance());
   const speed = Math.abs(game.level?.sonic?.logic.getSpeed().x ?? 0);
   hudAccumulator += dt;
   if (hudAccumulator >= 0.1) {

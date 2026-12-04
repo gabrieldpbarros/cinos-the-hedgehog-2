@@ -98,6 +98,7 @@ export class Game {
 
   getDistance() {
     if (!this.level?.sonic) return 0;
+    if (this.state === 'win') return this.level.finishX - this.level.startPosX;
     return this.level.sonic.logic.getPosition().x - this.level.startPosX;
   }
 

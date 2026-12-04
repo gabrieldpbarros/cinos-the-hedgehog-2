@@ -470,7 +470,6 @@
 
         #stage.is-menu #hud,
         #stage.is-menu .hud-hint,
-        #stage.is-menu #credits,
         #stage.is-menu #debug {
             display: none;
         }
@@ -654,30 +653,282 @@
             .menu-orbit, .loading-ring { animation-duration: 20s; }
         }
 
-        #credits {
-            position: absolute;
-            right: 14px;
-            bottom: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-            color: rgba(226, 236, 244, 0.62);
-            font-size: 9px;
-            line-height: 1.4;
-            text-align: right;
-            text-shadow: 0 1px 2px #000;
-            pointer-events: none;
+        .menu-credits p {
+            margin: 8px 14px;
+            color: #f8f8f8;
+            font-size: 11px;
+            line-height: 1.45;
         }
 
-        #credits a {
-            color: inherit;
+        .menu-credits a {
+            color: #a9dfff;
             text-decoration: none;
-            border-bottom: 1px dotted rgba(226, 236, 244, 0.3);
+            border-bottom: 1px dotted rgba(169, 223, 255, 0.45);
         }
 
-        #credits a:hover {
-            color: var(--ink);
-            border-bottom-color: var(--ink);
+        .menu-credits a:hover,
+        .menu-credits a:focus-visible {
+            color: #f8d838;
+            border-bottom-color: #f8d838;
+        }
+
+        .sonic-menu {
+            color: #f8f8f8;
+            border-color: #f8d838;
+            background: #0037a8;
+            box-shadow: 0 0 0 3px #081018, 6px 6px 0 rgba(8, 16, 24, 0.55);
+            border-radius: 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .sonic-menu::-webkit-scrollbar {
+            display: none;
+        }
+
+        .sonic-menu .panel-title {
+            color: #f8d838;
+            text-shadow: 2px 2px 0 #081018, 4px 4px 0 #005ad8;
+            text-transform: uppercase;
+        }
+
+        .main-menu::before,
+        .main-menu::after,
+        .menu-orbit {
+            content: none;
+            display: none;
+        }
+
+        .main-menu {
+            background:
+                repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.045) 0 18px, transparent 18px 36px),
+                linear-gradient(180deg, #0037a8 0%, #005ad8 55%, #0037a8 100%);
+        }
+
+        .menu-card {
+            position: relative;
+            z-index: 1;
+            box-sizing: border-box;
+            width: min(560px, 100%);
+            max-height: calc(100vh - 48px);
+            padding-right: 18px;
+            overflow-y: auto;
+            border: 3px solid #f8d838;
+            border-radius: 0;
+            background: #0037a8;
+            box-shadow: 0 0 0 3px #081018, 8px 8px 0 rgba(8, 16, 24, 0.55);
+            text-align: center;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .menu-card::-webkit-scrollbar {
+            display: none;
+        }
+
+        .menu-header {
+            margin-bottom: 18px;
+            text-align: center;
+        }
+
+        .sonic-menu .menu-kicker {
+            justify-content: center;
+            margin: 0 0 10px;
+            color: #f8f8f8;
+            font-family: var(--font-display);
+            font-size: 12px;
+            font-weight: 400;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+        }
+
+        .main-menu .menu-title {
+            color: #f8f8f8;
+            font-size: clamp(52px, 12vw, 88px);
+            text-shadow: 3px 3px 0 #081018, 6px 6px 0 #005ad8;
+            transform: skew(-4deg);
+        }
+
+        .main-menu .menu-title small {
+            color: #f8d838;
+            font-family: var(--font-display);
+            font-size: clamp(16px, 3vw, 24px);
+            letter-spacing: 0.18em;
+            text-shadow: 2px 2px 0 #081018;
+        }
+
+        .menu-status {
+            margin: 14px 0 0;
+            color: #a9dfff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+
+        .sonic-actions {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .menu-action {
+            position: relative;
+            justify-content: flex-start;
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 16px 10px 48px;
+            border: 2px solid #f8f8f8;
+            border-radius: 0;
+            font-family: var(--font-display);
+            font-size: 14px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .menu-action::before {
+            position: absolute;
+            left: 16px;
+            color: currentColor;
+            content: "▶";
+            font-size: 12px;
+        }
+
+        .menu-action kbd {
+            min-width: 24px;
+            min-height: 22px;
+            border-radius: 0;
+            font-family: var(--font-ui);
+        }
+
+        .menu-play {
+            width: 100%;
+            min-height: 52px;
+            border-radius: 0;
+        }
+
+        .menu-toolbar {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 3;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .menu-sound {
+            display: inline-grid;
+            width: 38px;
+            height: 38px;
+            padding: 7px;
+            border: 2px solid #f8d838;
+            border-radius: 0;
+            background: rgba(3, 19, 48, 0.96);
+            color: #f8f8f8;
+            cursor: pointer;
+            place-items: center;
+        }
+
+        .menu-sound:hover,
+        .menu-sound:focus-visible {
+            background: #f8d838;
+            color: #081018;
+            outline: 2px solid #f8f8f8;
+            outline-offset: 2px;
+        }
+
+        .menu-sound[aria-pressed="true"] {
+            color: #a9dfff;
+        }
+
+        .menu-controls {
+            display: block;
+            margin-top: 16px;
+            border: 1px solid rgba(248, 248, 248, 0.28);
+            border-radius: 0;
+            text-align: left;
+        }
+
+        .menu-controls summary {
+            padding: 10px 14px;
+            color: #f8d838;
+            font-family: var(--font-display);
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+
+        .menu-controls .control-grid {
+            padding: 0 14px 12px;
+        }
+
+        .menu-controls .control > span:first-child {
+            color: #f8f8f8;
+        }
+
+        .menu-controls kbd {
+            border-radius: 0;
+        }
+
+        .pause-menu {
+            position: relative;
+            box-sizing: border-box;
+            width: min(560px, 100%);
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            background: #0037a8;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .pause-menu::-webkit-scrollbar {
+            display: none;
+        }
+
+        .menu-results {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 18px;
+            margin-top: 18px;
+            padding: 12px 14px 0;
+            border-top: 1px solid rgba(248, 248, 248, 0.28);
+            border-bottom: 1px solid rgba(248, 248, 248, 0.28);
+        }
+
+        .menu-results .result-card {
+            padding: 10px 0;
+            border-color: rgba(248, 248, 248, 0.28);
+            color: #f8f8f8;
+        }
+
+        .menu-results .result-card > span {
+            color: #a9dfff;
+        }
+
+        .menu-results .result-card strong {
+            color: #f8f8f8;
+        }
+
+        .menu-results .result-card.score strong,
+        .menu-results .result-card.grade strong {
+            color: #f8d838;
+        }
+
+        .menu-results .result-card small {
+            color: #a9dfff;
+        }
+
+        .menu-results .result-card.result-total,
+        .menu-results .result-total {
+            color: #a9dfff;
+        }
+
+        .pause-menu .mixer {
+            margin-top: 16px;
+            border-top: 1px solid rgba(248, 248, 248, 0.28);
+            border-bottom: 0;
         }
 
         @media (max-width: 720px) {
@@ -687,12 +938,9 @@
             }
 
             .control-grid,
-            .results {
+            .results,
+            .menu-results {
                 grid-template-columns: 1fr;
-            }
-
-            #credits {
-                display: none;
             }
         }
 
@@ -737,26 +985,11 @@
         <div id="debug" hidden></div>
 
         <div class="hud-hint">
-            <kbd>P</kbd> pausar <span>·</span> <kbd>C</kbd> câmera
+            <kbd>Esc</kbd> pausar <span>·</span> <kbd>C</kbd> câmera
         </div>
 
         <div id="overlay" aria-hidden="true"></div>
 
-        <div id="credits">
-            <div>
-                Modelos:
-                <a href="https://sketchfab.com/3d-models/sonic-lost-world-sonic-model-animator-fan-fb39590ebb7843bf8aac39773c0260ff" target="_blank" rel="noopener noreferrer">Sonic</a>
-                · <a href="https://sketchfab.com/sliderm" target="_blank" rel="noopener noreferrer">BuzzBomber</a>
-                · <a href="https://sketchfab.com/3d-models/sonic-ring-e4929fb428bb4c128f820b0bcd08848c" target="_blank" rel="noopener noreferrer">Anel</a>
-                · <a href="https://sketchfab.com/3d-models/sonic-generations-chopper-9fc0519412de4433807010ba5912d70f" target="_blank" rel="noopener noreferrer">Chopper</a> (lavareefescape, CC BY 4.0)
-            </div>
-            <div>
-                Fontes:
-                <a href="https://fonts.google.com/specimen/Bungee" target="_blank" rel="noopener noreferrer">Bungee</a>
-                e <a href="https://fonts.google.com/specimen/Chakra+Petch" target="_blank" rel="noopener noreferrer">Chakra Petch</a>
-                · SIL OFL 1.1
-            </div>
-        </div>
     </div>
 
     <script type="module" src="./src/main.js"></script>

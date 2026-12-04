@@ -39,12 +39,12 @@ O projeto é um jogo 3D de corrida com câmera em perspectiva, terreno procedura
 | Agachar (trava o movimento; a pose começa quando o Sonic para) | `S` ou `↓` |
 | Olhar para cima (trava o movimento da mesma forma) | `W` ou `↑` |
 | Trocar de câmera | `C` |
-| Pausar/continuar | `P` ou `Esc` |
+| Pausar/continuar | `Esc` |
 | Reiniciar na pausa | `R` |
 | Reiniciar após vitória/derrota | `Espaço` ou `R` |
 | Ligar/desligar som (na pausa) | `M` |
 
-O menu de pausa repete esses atalhos em formato de teclas e oferece os botões **Continuar**, **Reiniciar** e **Som ligado/desligado**.
+O menu de pausa mostra **Continuar**, **Reiniciar**, um ícone de som no canto, controles em accordion e volumes.
 
 ### Regras principais
 
