@@ -79,76 +79,123 @@
 
         #hud {
             position: absolute;
-            top: 14px;
-            left: 14px;
+            top: 18px;
+            left: 18px;
             display: flex;
-            align-items: center;
-            gap: 10px;
-            max-width: calc(100vw - 28px);
-            padding: 6px 10px;
-            border: 1px solid var(--line-soft);
-            border-radius: 5px;
-            background: rgba(0, 0, 0, 0.36);
-            color: var(--ink);
+            flex-direction: column;
+            gap: 7px;
+            max-width: calc(100vw - 36px);
+            color: #f8f8f8;
             pointer-events: none;
             z-index: 2;
             white-space: nowrap;
+            transform: skew(-4deg);
+            transform-origin: top left;
         }
 
-        .hud-item {
-            display: flex;
+        .hud-stack {
+            display: grid;
+            grid-template-columns: auto auto;
             align-items: baseline;
-            gap: 5px;
+            justify-content: start;
+            column-gap: 12px;
+            row-gap: 2px;
         }
 
         .hud-label {
-            color: var(--muted);
-            font-size: 9px;
-            font-weight: 600;
-            letter-spacing: 0.12em;
+            color: #f8d838;
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.14em;
+            line-height: 1;
             text-transform: uppercase;
+            text-shadow: 1px 1px 0 #081018, -1px -1px 0 #081018, 1px -1px 0 #081018, -1px 1px 0 #081018;
         }
 
-        .hud-item strong {
-            color: var(--ink);
+        .hud-value {
+            color: #f8f8f8;
             font-family: var(--font-display);
-            font-size: 14px;
+            font-size: 17px;
+            font-weight: 400;
+            line-height: 1;
+            letter-spacing: 0.04em;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 2px 2px 0 #081018, -2px -2px 0 #081018, 2px -2px 0 #081018, -2px 2px 0 #081018, 3px 3px 0 #005ad8;
+        }
+
+        .hud-value-rings {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #f8d838;
+        }
+
+        .hud-ring {
+            width: 13px;
+            height: 13px;
+            flex: none;
+            border: 3px solid #f8d838;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px #081018;
+        }
+
+        .hud-sub {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            padding-top: 5px;
+            border-top: 1px solid rgba(248, 216, 56, 0.55);
+            color: #f8f8f8;
+            font-family: var(--font-display);
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-shadow: 1px 1px 0 #081018, -1px -1px 0 #081018, 1px -1px 0 #081018, -1px 1px 0 #081018;
+        }
+
+        .hud-sub .hud-label {
+            font-size: 9px;
+            letter-spacing: 0.12em;
+        }
+
+        .hud-sub-value {
+            color: #f8f8f8;
+            font-family: var(--font-display);
+            font-size: 12px;
             font-weight: 400;
             line-height: 1;
         }
 
-        .hud-item strong small {
-            color: var(--muted);
+        .hud-sub-value small {
+            margin-left: 2px;
+            color: #a9dfff;
             font-family: var(--font-ui);
             font-size: 9px;
-            font-weight: 600;
-        }
-
-        .hud-item.rings strong,
-        .hud-item.score strong {
-            color: var(--gold);
+            font-weight: 700;
         }
 
         .hud-sep {
-            color: rgba(255, 255, 255, 0.25);
-            font-size: 11px;
+            color: #f8d838;
+            font-size: 12px;
         }
 
         #debug {
             position: absolute;
-            top: 14px;
-            right: 14px;
+            top: 18px;
+            right: 18px;
             z-index: 3;
-            padding: 5px 8px;
-            border: 1px solid var(--line-soft);
-            border-radius: 4px;
-            background: rgba(0, 0, 0, 0.5);
-            color: var(--muted);
+            padding: 6px 9px;
+            border: 2px solid rgba(248, 216, 56, 0.65);
+            border-radius: 0;
+            background: rgba(3, 19, 48, 0.82);
+            color: #a9dfff;
             font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
             font-size: 10px;
             line-height: 1.4;
             white-space: nowrap;
             pointer-events: none;
+            box-shadow: 2px 2px 0 rgba(8, 16, 24, 0.55);
         }
 
         #debug[hidden] {
@@ -157,15 +204,34 @@
 
         .hud-hint {
             position: absolute;
-            left: 14px;
-            bottom: 14px;
+            left: 18px;
+            bottom: 16px;
             display: flex;
             align-items: center;
-            gap: 5px;
-            color: var(--muted);
+            gap: 6px;
+            color: #f8f8f8;
+            font-family: var(--font-display);
             font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
             pointer-events: none;
-            text-shadow: 0 1px 2px #000;
+            text-shadow: 1px 1px 0 #081018, -1px -1px 0 #081018, 1px -1px 0 #081018, -1px 1px 0 #081018;
+        }
+
+        .hud-hint kbd {
+            min-width: 24px;
+            min-height: 22px;
+            border: 2px solid #f8d838;
+            border-radius: 0;
+            background: rgba(3, 19, 48, 0.85);
+            color: #f8f8f8;
+            font-family: var(--font-display);
+            font-size: 10px;
+            box-shadow: 2px 2px 0 #081018;
+        }
+
+        .hud-hint span {
+            color: #f8d838;
         }
 
         kbd {
@@ -933,8 +999,25 @@
 
         @media (max-width: 720px) {
             #hud {
-                flex-wrap: wrap;
-                gap: 6px 10px;
+                top: 12px;
+                left: 12px;
+                gap: 5px;
+            }
+
+            .hud-label {
+                font-size: 10px;
+            }
+
+            .hud-value {
+                font-size: 15px;
+            }
+
+            .hud-sub {
+                font-size: 9px;
+            }
+
+            .hud-sub-value {
+                font-size: 11px;
             }
 
             .control-grid,
@@ -956,29 +1039,23 @@
         <canvas id="canvas" aria-label="Cinos the Hedgehog 2"></canvas>
 
         <div id="hud">
-            <div class="hud-item score">
+            <div class="hud-stack">
                 <span class="hud-label">Pontos</span>
-                <strong id="hud-score">000000</strong>
-            </div>
-            <span class="hud-sep">·</span>
-            <div class="hud-item">
-                <span class="hud-label">Distância</span>
-                <strong><span id="hud-distance">0.0</span><small>m</small></strong>
-            </div>
-            <span class="hud-sep">·</span>
-            <div class="hud-item">
-                <span class="hud-label">Velocidade</span>
-                <strong><span id="hud-speed">0.0</span><small>u/s</small></strong>
-            </div>
-            <span class="hud-sep">·</span>
-            <div class="hud-item rings">
-                <span class="hud-label">Anéis</span>
-                <strong id="hud-rings">0</strong>
-            </div>
-            <span class="hud-sep">·</span>
-            <div class="hud-item time">
+                <strong class="hud-value" id="hud-score">000000</strong>
                 <span class="hud-label">Tempo</span>
-                <strong id="hud-time">00:00.0</strong>
+                <strong class="hud-value" id="hud-time">00:00.0</strong>
+                <span class="hud-label">Anéis</span>
+                <strong class="hud-value hud-value-rings">
+                    <span class="hud-ring" aria-hidden="true"></span>
+                    <span id="hud-rings">0</span>
+                </strong>
+            </div>
+            <div class="hud-sub">
+                <span class="hud-label">Distância</span>
+                <strong class="hud-sub-value"><span id="hud-distance">0.0</span><small>m</small></strong>
+                <span class="hud-sep">·</span>
+                <span class="hud-label">Velocidade</span>
+                <strong class="hud-sub-value"><span id="hud-speed">0.0</span><small>u/s</small></strong>
             </div>
         </div>
 
