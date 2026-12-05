@@ -54,15 +54,19 @@ export class Game {
 
     if (defeated) {
       this.state = 'lose';
-      this.audio?.play('lose');
+      this.audio?.play('death');
       this.audio?.stopMusic();
+      this.audio?.startMusic('lose');
     }
 
     if (this.state === 'playing' &&
         this.level.sonic.logic.getPosition().x >= this.level.finishX) {
       this.state = 'win';
-      this.audio?.play('win');
       this.audio?.stopMusic();
+      this.audio?.queueNextMusic(['A', 'B'].includes(this.getResults().grade)
+        ? 'goodResult' : 'averageResult');
+      this.audio?.startMusic('win');
+      this.audio?.play('win');
     }
     this.syncScene(dt);
   }

@@ -1,4 +1,5 @@
 import { Chunk, chunkStrategies } from "./Chunk.js";
+import { WATER_Y } from '../../constants.js';
 
 export class Terrain {
   static CHUNK_TYPES = {
@@ -18,25 +19,14 @@ export class Terrain {
 
   createInitialChunks() {
     const chunks = [];
-  
-    const getRandomIndex = (ceil) => {
-      return Math.floor(Math.random() * ceil);
-    }
-  
+
     let surfaceStart = this.startPosX - 10;
     let baseY        = 0;
     for (let i = 0; i < Terrain.INITIAL_CHUNKS; i++) {
       const startX = (this.startPosX - 10) + i * Chunk.length;
-      const randomChunkType = () => {
-        const keysArray = Object.keys(Terrain.CHUNK_TYPES);
-        const numKeys   = keysArray.length;
-  
-        return keysArray[getRandomIndex(numKeys)];
-      }
-  
       const chunk = new Chunk(
         startX,
-        Terrain.CHUNK_TYPES[randomChunkType()],
+        Terrain.CHUNK_TYPES[this._randomChunkType(baseY)],
         baseY,
         surfaceStart,
       );
@@ -75,11 +65,15 @@ export class Terrain {
     let candidates = Object.keys(Terrain.CHUNK_TYPES);
     if (baseY > 4) {
       candidates = candidates.filter((key) => key === 'flat' || key === 'ramp_down' || key === 'bridge');
-    } else if (baseY < -4) {
-      candidates = candidates.filter((key) => key === 'flat' || key === 'ramp_up' || key === 'bridge');
     }
     if (candidates.length === 0) candidates = Object.keys(Terrain.CHUNK_TYPES);
-    return candidates[Math.floor(Math.random() * candidates.length)];
+    const type = candidates[Math.floor(Math.random() * candidates.length)];
+    // Preserva a superfície acima da água, inclusive se a próxima peça for uma ponte.
+    if (type === 'ramp_down' &&
+        chunkStrategies.rampDown.heightAt(Chunk.length, baseY, Chunk.theta) <= WATER_Y + 1) {
+      return 'flat';
+    }
+    return type;
   }
 
   getHeightAt(x) {

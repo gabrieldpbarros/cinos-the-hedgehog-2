@@ -32,18 +32,18 @@ export const SCORE = {
   enemyBase: 100,
   enemyChainWindow: 2, // segundos para manter a cadeia de inimigos
   timeBonusTiers: [
-    { upTo: 50, points: 5000 },
-    { upTo: 65, points: 3500 },
-    { upTo: 80, points: 2500 },
+    { upTo: 40, points: 5000 },
+    { upTo: 50, points: 3500 },
+    { upTo: 65, points: 2500 },
     { upTo: 100, points: 1500 },
     { upTo: 120, points: 800 },
   ],
   gradeThresholds: [
-    { min: 8500, grade: 'A' },
-    { min: 6500, grade: 'B' },
-    { min: 4800, grade: 'C' },
-    { min: 3000, grade: 'D' },
-    { min: 1500, grade: 'E' },
+    { min: 10000, grade: 'A' },
+    { min: 8500, grade: 'B' },
+    { min: 6000, grade: 'C' },
+    { min: 4500, grade: 'D' },
+    { min: 2500, grade: 'E' },
     { min: 0, grade: 'F' },
   ],
 };

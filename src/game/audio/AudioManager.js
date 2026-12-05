@@ -29,6 +29,7 @@ export class AudioManager {
     this.musicSource = null;
     this.currentTrack = null;
     this.pendingTrack = DEFAULT_TRACK;
+    this.nextTrack = null;
 
     this.musicAssets = new Map();
     this.sfxAssets = new Map();
@@ -255,7 +256,7 @@ export class AudioManager {
     source.start();
   }
 
-  startMusic(track = DEFAULT_TRACK) {
+  startMusic(track = this.pendingTrack) {
     if (track) this.pendingTrack = track;
     this.musicEnabled = true;
     if (!this.context) {
@@ -279,14 +280,27 @@ export class AudioManager {
     if (buffer) this.playMusicBuffer(buffer, wanted);
   }
 
+  queueNextMusic(track) {
+    this.nextTrack = track;
+  }
+
   playMusicBuffer(buffer, name) {
     this.stopMusicSource();
     if (!this.context || !this.musicBus) return;
 
     const source = this.context.createBufferSource();
     source.buffer = buffer;
-    source.loop = true;
+    source.loop = name !== 'win';
     source.connect(this.musicBus);
+    source.onended = () => {
+      if (this.musicSource !== source || !this.musicEnabled || !this.nextTrack) return;
+      const next = this.nextTrack;
+      this.nextTrack = null;
+      source.disconnect();
+      this.musicSource = null;
+      this.currentTrack = null;
+      this.startMusic(next);
+    };
     source.start();
     this.musicSource = source;
     this.currentTrack = name;
@@ -294,14 +308,16 @@ export class AudioManager {
 
   stopMusic() {
     this.musicEnabled = false;
+    this.nextTrack = null;
     this.stopMusicSource();
     this.currentTrack = null;
   }
 
   stopMusicSource() {
     if (!this.musicSource) return;
-    try { this.musicSource.stop(); } catch { /* ja parado */ }
-    this.musicSource.disconnect();
+    const source = this.musicSource;
     this.musicSource = null;
+    try { source.stop(); } catch { /* ja parado */ }
+    source.disconnect();
   }
 }
