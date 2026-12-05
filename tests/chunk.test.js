@@ -4,7 +4,7 @@ import { Chunk, chunkStrategies } from '../src/game/logic/terrain/Chunk.js';
 import { Terrain } from '../src/game/logic/terrain/Terrain.js';
 import { TerrainModel } from '../src/game/rendering/terrain/TerrainModel.js';
 import { CLIFF } from '../src/game/rendering/terrain/StartCliffModel.js';
-import { CONFIG } from '../src/game/constants.js';
+import { CONFIG, WATER_Y } from '../src/game/constants.js';
 
 globalThis.document = {
   createElement: () => ({
@@ -36,6 +36,24 @@ test('chunks expõem o tipo e mantêm a inclinação calibrada', () => {
 
   const ramp = new Chunk(0, chunkStrategies.rampUp, 0);
   assert.ok(Math.abs(ramp.endY - 4) < 0.1, `rampa sobe ${ramp.endY} em vez de ~4`);
+});
+
+test('initial and recycled chunks replace descents that would reach the water', () => {
+  const originalRandom = Math.random;
+  Math.random = () => 0.6; // escolhe ramp_down sempre que disponível
+  try {
+    const terrain = new Terrain(0);
+    assert.deepEqual(terrain.chunks.slice(0, 3).map((chunk) => chunk.chunkTypeName),
+      ['ramp_down', 'ramp_down', 'flat']);
+    assert.ok(terrain.chunks.every((chunk) =>
+      Math.min(chunk.baseY, chunk.getHeightAtX(chunk.initialX + Chunk.length / 2), chunk.endY) > WATER_Y));
+
+    const added = terrain.update(150);
+    assert.equal(added[0].chunkTypeName, 'flat');
+    assert.ok(added[0].endY > WATER_Y);
+  } finally {
+    Math.random = originalRandom;
+  }
 });
 
 test('terrain and visuals keep chunks behind and ahead when recycling', () => {
