@@ -88,7 +88,9 @@ export class Game {
     const points = score
       ? (this.state === 'win' ? score.finish(time) : score.points)
       : rings * SCORE.ring;
-    const grade = gradeForScore(points);
+    let grade = gradeForScore(points);
+    if (grade === 'A' && rings == this.level?.ringBalance )
+      grade = 'S';
 
     return {
       rings,
