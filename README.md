@@ -100,7 +100,7 @@ docs/                         arquitetura, relatórios, guias e créditos
 - Modelo do BuzzBomber: [slider](https://sketchfab.com/sliderm).
 - Modelo do anel: [A Burnt Piece Of Chicken](https://sketchfab.com/That_guy_in_your_walls), sob CC BY 4.0.
 - Fontes **Bungee** e **Chakra Petch**: SIL Open Font License 1.1.
-- Áudio: efeitos e trilha baseados em arquivos; sem sintetizador nem fallback chiptune.
+- Áudio: efeitos e trilha baseados em arquivos.
 
 Os detalhes e os textos integrais das licenças estão em [`docs/model-credits.md`](docs/model-credits.md) e [`docs/font-credits.md`](docs/font-credits.md). A implementação de áudio está em [`docs/audio.md`](docs/audio.md).
 
