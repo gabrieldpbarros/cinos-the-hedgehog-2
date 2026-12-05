@@ -1,5 +1,4 @@
 // Caminhos relativos a public/. Todo som exige um arquivo valido.
-// Nao ha fallback sintetizado nem entradas null.
 export const AUDIO_MANIFEST = {
   music: {
     menu: 'audio/music/music1.mp3',
