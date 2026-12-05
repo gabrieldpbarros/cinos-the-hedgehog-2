@@ -63,7 +63,7 @@ export class Game {
         this.level.sonic.logic.getPosition().x >= this.level.finishX) {
       this.state = 'win';
       this.audio?.stopMusic();
-      this.audio?.queueNextMusic(['A', 'B'].includes(this.getResults().grade)
+      this.audio?.queueNextMusic(['S', 'A', 'B'].includes(this.getResults().grade)
         ? 'goodResult' : 'averageResult');
       this.audio?.startMusic('win');
       this.audio?.play('win');
